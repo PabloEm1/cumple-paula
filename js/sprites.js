@@ -27,6 +27,8 @@ const PALETA = {
   f: '#ffd85e', // papa frita
   F: '#e0a030', // papa frita sombra
   Y: '#fff3b0', // punta de la papa
+  // colores extra para la Navidad
+  e: '#c7dcea', // nieve en sombra
 };
 
 const SPRITES = {
@@ -309,6 +311,106 @@ const SPRITES = {
     '..kkkkkkkkkkkkkkkkkk..',
   ],
 
+  // ---------- Navidad: icono del mapa y adornos del árbol ----------
+  arbolNavidad: [
+    '........k........',
+    '.......kyk.......',
+    '.....kkyYykk.....',
+    '......kyyyk......',
+    '......kkgkk......',
+    '.....kLggvvk.....',
+    '....kLgrggvvk....',
+    '...kwwwwwwwwwk...',
+    '....kLggggbvk....',
+    '...kLgyggggvvk...',
+    '..kwwwwwwwwwwwk..',
+    '...kLggrggggvk...',
+    '..kLggggggyvvvk..',
+    '.kLgbgggggggrvvk.',
+    'kwwwwwwwwwwwwwwwk',
+    '.kkkkkknnNkkkkkk.',
+    '..kpppknnNkbbbk..',
+    '..kpypknnNkbybk..',
+    '..kkkkkkkkkkkkk..',
+  ],
+  bolaRoja: [
+    '..kyk..',
+    '.krrrk.',
+    'krwrrrk',
+    'krrrrrk',
+    'krrrrdk',
+    '.krrdk.',
+    '..kkk..',
+  ],
+  baston: [
+    '.kkkk.',
+    'kwrwrk',
+    'krkkwk',
+    'kwk.kk',
+    'krk...',
+    'kwk...',
+    'krk...',
+    'kwk...',
+    '.k....',
+  ],
+  campana: [
+    '...k...',
+    '..kyk..',
+    '.kYyyk.',
+    '.kyyyk.',
+    'kyyyyok',
+    'kkkkkkk',
+    '..kok..',
+    '...k...',
+  ],
+  copo: [
+    '...k...',
+    '.k.w.k.',
+    '..kwk..',
+    'kwwlwwk',
+    '..kwk..',
+    '.k.w.k.',
+    '...k...',
+  ],
+  galleta: [
+    '...kkk...',
+    '..knnnk..',
+    '..kknkk..',
+    'kkknnnkkk',
+    'knnnwnnnk',
+    'kkknwnkkk',
+    '..knnnk..',
+    '.knnknnk.',
+    '.kkk.kkk.',
+  ],
+  regaloRojo: [
+    '.kk...kk.',
+    'kyyk.kyyk',
+    '.kyykyyk.',
+    'kkkkkkkkk',
+    'krrryrrrk',
+    'krrryrrrk',
+    'kyyyyyyyk',
+    'krrryrrrk',
+    'kdddydddk',
+    'kkkkkkkkk',
+  ],
+  // sello de lacre con un corazón (arriba de la carta)
+  sello: [
+    '....kkkkk....',
+    '..kkdrrrdkk..',
+    '.kdrrrrrrrdk.',
+    '.krrhhrhhrrk.',
+    'kdrhhhhhhhrdk',
+    'krrhhhhhhhrrk',
+    'krrrhhhhhrrrk',
+    'krrrrhhhrrrrk',
+    'kdrrrrhrrrrdk',
+    '.krrrrrrrrrk.',
+    '.kdrrrrrrrdk.',
+    '..kkddrddkk..',
+    '....kkkkk....',
+  ],
   corazon: [
     '.kk...kk.',
     'kppk.kppk',
@@ -326,6 +428,14 @@ const VARIANTES = {
   mostaza: ['ketchup', { r: '#feae34', d: '#c26a12' }],
   heinzDorado: ['heinz', { r: '#ffcd75', h: '#fff3b0', d: '#e08a1e', D: '#a85a12', o: '#fff3b0' }],
   tomateDorado: ['tomate', { r: '#ffcd75', g: '#ffe9a8' }],
+  bolaDorada: ['bolaRoja', { r: '#ffcd75', d: '#e08a1e', y: '#94b0c2' }],
+  bolaAzul: ['bolaRoja', { r: '#41a6f6', d: '#3b5dc9' }],
+  bolaRosa: ['bolaRoja', { r: '#ff77a8', d: '#b13e53' }],
+  bolaPlata: ['bolaRoja', { r: '#c7dcea', d: '#566c86' }],
+  bolaMorada: ['bolaRoja', { r: '#b55088', d: '#5d275d' }],
+  regaloAzul: ['regaloRojo', { r: '#41a6f6', d: '#3b5dc9', y: '#f4f4f4' }],
+  regaloVerde: ['regaloRojo', { r: '#38b764', d: '#1e7a3c', y: '#e43b44' }],
+  regaloRosa: ['regaloRojo', { r: '#ff77a8', d: '#b13e53', y: '#ffcd75' }],
 };
 
 const _spriteCanvas = {};

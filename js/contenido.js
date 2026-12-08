@@ -73,7 +73,7 @@ window.CONTENIDO = {
   ],
 
   // ---------------------------------------------------------------
-  //  LOS 5 NIVELES
+  //  LOS NIVELES (5 pruebas con fragmento + la parada de Navidad)
   // ---------------------------------------------------------------
   niveles: {
 
@@ -254,11 +254,56 @@ window.CONTENIDO = {
       final: [
         "¡Eres una experta en pelis y series! 🍿",
         "¡Cuarto fragmento! 📜 Solo queda uno...",
-        "Está en lo alto del Castillo de las Estrellas 🏰",
+        "Pero antes... ¿hueles eso? Huele a galletas y a pino 🎄 Vamos a hacer una paradita.",
       ],
     },
 
-    // 5) ROMPECABEZAS DESLIZANTE con una foto -----------------------
+    // ★) ALDEA DE LA NAVIDAD: decorar su propio árbol (no es un reto) --
+    //    No da fragmento, pero sí una estrella: la de la punta del árbol ⭐
+    navidad: {
+      lugar: "Aldea de la Navidad",
+      icono: "🎄",
+      intro: [
+        "¡Brrr! ¿Esto es nieve? ❄️ En mi planeta no hay nieve. Bueno, en mi planeta no hay casi nada 👽",
+        "Bienvenida a la Aldea de la Navidad 🎄",
+        "Un pajarito me contó que te ENCANTA la Navidad... así que aquí no hay ninguna prueba. Solo un árbol esperando a que lo decores tú.",
+        "Elige un adorno de abajo y toca el árbol para colgarlo. Los regalos van debajo 🎁",
+        "Si quieres mover un adorno, arrástralo. Si lo sacas del árbol, se quita.",
+        "Decóralo como tú quieras, sin prisas. Cuando termines, toca LISTO ✨",
+      ],
+      // Globitos mientras decora (salen de vez en cuando)
+      frases: [
+        "¡Qué bonito! ✨",
+        "Ese queda perfecto ahí 👌",
+        "Tienes muy buen gusto, niña 🎄",
+        "*mueve las orejas de felicidad* 💙",
+        "¡Más brillitos! ✨",
+        "Es el árbol más bonito que he visto. Y he visto árboles en 600 planetas 🌲",
+      ],
+      frasesRegalo: ["¿Ese regalo es para mí? 👀🎁", "¡Regalos! ¿Puedo abrir uno? ¿Uno chiquitito? 🥺"],
+      frasesGalleta: ["¿Eso se come? 🍪 Pregunto por un amigo...", "Si desaparece una galleta, yo no fui 🍪😇"],
+      estrella: "¡Esa estrella es una de las 19! La escondí aquí para ti ⭐",
+      yaEstrella: "¡La estrella ya está en la punta! ⭐",
+      fuera: "¡Ponlo en el árbol! 🎄",
+      lleno: "¡El árbol ya no aguanta más adornos! 😅",
+      preguntaBorrar: "¿Quito todos los adornos?",
+      confirmar: "¿Terminaste tu árbol?",
+      sinEstrella: [
+        "¡Espera, espera! Falta lo más importante...",
+        "¡La estrella de la punta! ⭐ Déjame ponerla a mí, que soy muy bueno trepando 🧗",
+      ],
+      notaPostal: "Toca GUARDAR para quedarte la postal 📷",
+      // Lo que pone en la postal (arriba y abajo). El año se pone solo.
+      textoPostal: "¡Tu árbol ya está listo para esta Navidad!",
+      piePostal: "{nombre} · Navidad",
+      final: [
+        "¡Quedó precioso! El árbol más bonito de todo el reino 🎄✨",
+        "Te lo hice postal para que te lo lleves. Y si vuelves por aquí, tu árbol te estará esperando.",
+        "Ahora sí... ¡vamos al Castillo de las Estrellas! El último fragmento nos espera 🏰",
+      ],
+    },
+
+    // 6) ROMPECABEZAS DESLIZANTE con una foto -----------------------
     puzzle: {
       lugar: "Castillo de las Estrellas",
       icono: "🏰",

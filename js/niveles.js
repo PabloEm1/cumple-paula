@@ -1,5 +1,6 @@
 // =====================================================================
-//  Los 5 niveles (minijuegos)
+//  Los niveles (minijuegos). Cada uno da un fragmento de la carta,
+//  menos la Navidad, que es una parada para decorar su árbol.
 // =====================================================================
 'use strict';
 
@@ -8,6 +9,7 @@ const NIVELES = [
   { id: 'borrosa', jugar: nivelBorrosa },
   { id: 'ketchup', jugar: nivelKetchup },
   { id: 'cine', jugar: nivelCine },
+  { id: 'navidad', jugar: nivelNavidad, fragmento: false, terminar: postalNavidad },
   { id: 'puzzle', jugar: nivelPuzzle },
 ];
 
@@ -630,4 +632,401 @@ async function nivelPuzzle(ctl, cont) {
       setTimeout(() => { if (!tablero.classList.contains('resuelto')) tablero.classList.remove('viendo'); }, 1800);
     };
   });
+}
+
+// ---------------------------------------------------------------------
+//  6) ALDEA DE LA NAVIDAD: decorar su propio árbol, a su gusto (sin reto)
+// ---------------------------------------------------------------------
+const ARBOL = {
+  W: 80, H: 100, CX: 40,
+  PUNTA: [40, 7],                                            // donde va la estrella
+  PISOS: [[57, 83, 10, 35], [40, 66, 7, 28], [24, 49, 4, 20], [11, 33, 0, 13]], // [arriba, abajo, medio ancho arriba, medio ancho abajo]
+  SUELO: [6, 74, 87, 95],                                    // zona de los regalos: x0, x1, y0, y1
+};
+// tipo: 'rama' (en el árbol), 'punta' (la estrella) o 'suelo' (los regalos)
+const ADORNOS = [
+  { t: 'estrella', tipo: 'punta' },
+  { t: 'bolaRoja' }, { t: 'bolaDorada' }, { t: 'bolaAzul' }, { t: 'bolaRosa' }, { t: 'bolaPlata' }, { t: 'bolaMorada' },
+  { t: 'corazon' }, { t: 'baston' }, { t: 'campana' }, { t: 'copo' }, { t: 'galleta' },
+  { t: 'regaloRojo', tipo: 'suelo' }, { t: 'regaloAzul', tipo: 'suelo' }, { t: 'regaloVerde', tipo: 'suelo' }, { t: 'regaloRosa', tipo: 'suelo' },
+];
+const tipoAdorno = t => (ADORNOS.find(a => a.t === t) || {}).tipo || 'rama';
+
+// El árbol sin adornos (se dibuja una vez) + por dónde se pueden colgar cosas
+let _arbol = null;
+function arbolBase() {
+  if (_arbol) return _arbol;
+  const { W, H, CX, PISOS } = ARBOL;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const rama = new Uint8Array(W * H), solido = new Uint8Array(W * H);
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+
+  // montoncito de nieve
+  for (let y = 84; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot((x - CX) / 36, (y - 92) / 6.5);
+    if (d <= 1) px(x, y, d > 0.86 ? '#c7dcea' : ((x * 3 + y * 7) % 13 ? '#f4f4f4' : '#dfe9f2'));
+  }
+  // tronco
+  for (let y = 78; y < 91; y++) for (let x = CX - 4; x < CX + 4; x++) {
+    px(x, y, x < CX - 2 ? '#b86f32' : x > CX + 1 ? '#5c3a1e' : '#7a4419'); solido[y * W + x] = 1;
+  }
+  // los pisos, de abajo arriba (cada uno tapa un poco al de abajo)
+  PISOS.forEach(([y0, y1, a0, a1], k) => {
+    for (let x = CX - a1 - 1; x <= CX + a1 + 1; x++) {
+      const dx = Math.abs(x - CX);
+      const fondo = y1 - Math.round(2 * Math.abs(Math.sin((x - CX) * Math.PI / 6)));   // borde de abajo ondulado
+      for (let y = y0; y <= fondo; y++) {
+        const a = a0 + (a1 - a0) * (y - y0) / (y1 - y0) - ((y >> 1) % 2);
+        if (dx > a) continue;
+        const u = (x - CX) / Math.max(1, a) + (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 0.35;
+        let col = u < -0.5 ? '#38b764' : u > 0.45 ? '#14532d' : '#1e7a3c';
+        if (col === '#1e7a3c' && (x * 31 + y * 17) % 19 === 0) col = '#2fa35a';
+        if (y === fondo && fondo >= y1 - 1) col = '#f4f4f4';                       // nieve en las puntas
+        else if (y === fondo - 1 && fondo === y1) col = '#c7dcea';
+        px(x, y, col);
+        rama[y * W + x] = 1; solido[y * W + x] = 1;
+      }
+      // sombrita del piso de arriba sobre el de abajo
+      if (k > 0 && rama[(fondo + 1) * W + x] && dx <= a1) px(x, fondo + 1, '#0f3d24');
+    }
+  });
+  // contorno oscuro
+  g.fillStyle = '#1a1c2c';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (solido[y * W + x]) continue;
+    if ((x > 0 && solido[y * W + x - 1]) || (x < W - 1 && solido[y * W + x + 1]) ||
+        (y > 0 && solido[(y - 1) * W + x]) || (y < H - 1 && solido[(y + 1) * W + x])) g.fillRect(x, y, 1, 1);
+  }
+  // puntos donde un adorno cabe entero dentro del árbol
+  const dentro = [];
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    let ok = true;
+    for (let j = -2; j <= 2 && ok; j++) for (let i = -2; i <= 2; i++) if (!rama[(y + j) * W + x + i]) { ok = false; break; }
+    if (ok && y > 14) dentro.push([x, y]);
+  }
+  // guirnalda de luces: una por piso, cruzada y un poco caída
+  const cable = [], focos = [];
+  PISOS.forEach(([y0, y1, a0, a1], k) => {
+    const m = 0.58, ym = y0 + (y1 - y0) * m, am = a0 + (a1 - a0) * m;
+    const dir = k % 2 ? 1 : -1, xa = CX - am, xb = CX + am;
+    for (let x = Math.round(xa); x <= xb; x++) {
+      const q = (x - xa) / (xb - xa);
+      const y = Math.round(ym + dir * (q - 0.5) * 7 + Math.sin(q * Math.PI) * 3);
+      if (!rama[y * W + x]) continue;
+      cable.push([x, y]);
+      if (x % 5 === 0) focos.push([x, y + 1]);
+    }
+  });
+  return (_arbol = { cv, rama, dentro, cable, focos });
+}
+
+// Pinta el árbol con sus adornos en un lienzo (en pixeles del árbol, desde ox, oy)
+function pintarArbol(g, adornos, luces, t, ox = 0, oy = 0, arrastrado = null) {
+  const A = arbolBase();
+  g.drawImage(A.cv, ox, oy);
+  if (luces) {
+    g.fillStyle = '#1a1c2c';
+    for (const [x, y] of A.cable) g.fillRect(ox + x, oy + y, 1, 1);
+    const COLS = ['#e43b44', '#ffcd75', '#41a6f6', '#ff77a8', '#a7f070', '#f4f4f4'];
+    const fase = Math.floor(t * 2.2);
+    A.focos.forEach(([x, y], i) => {
+      const on = (i + fase) % 4 !== 0;
+      g.fillStyle = on ? COLS[i % COLS.length] : '#3a4466';
+      if (on) { g.globalAlpha = 0.3; g.fillRect(ox + x - 1, oy + y - 1, 3, 3); g.globalAlpha = 1; }
+      g.fillRect(ox + x, oy + y, 1, 1);
+    });
+  }
+  const dibujar = a => {
+    const sp = sprite(a[0]);
+    g.drawImage(sp, Math.round(ox + a[1] - sp.width / 2), Math.round(oy + a[2] - sp.height / 2));
+  };
+  const enRama = adornos.filter(a => a !== arrastrado && tipoAdorno(a[0]) === 'rama');
+  const suelo = adornos.filter(a => a !== arrastrado && tipoAdorno(a[0]) === 'suelo').sort((a, b) => a[2] - b[2]);
+  enRama.forEach(dibujar);
+  const est = adornos.find(a => a[0] === 'estrella');
+  if (est) {
+    const [x, y] = ARBOL.PUNTA;
+    dibujar(est);
+    const b = (Math.sin(t * 3) + 1) / 2;                    // la estrella brilla
+    g.globalAlpha = 0.25 + b * 0.5; g.fillStyle = '#fff3b0';
+    g.fillRect(ox + x, oy + y - 8 - Math.round(b * 2), 1, 2 + Math.round(b * 2));
+    g.fillRect(ox + x - 8 - Math.round(b * 2), oy + y, 2 + Math.round(b * 2), 1);
+    g.fillRect(ox + x + 7, oy + y, 2 + Math.round(b * 2), 1);
+    g.globalAlpha = 1;
+  }
+  suelo.forEach(dibujar);
+  if (arrastrado) dibujar(arrastrado);
+}
+
+async function nivelNavidad(ctl, cont) {
+  const { W, H, PUNTA, SUELO } = ARBOL;
+  const A = arbolBase();
+  const guardado = estado.arbol || {};
+  const adornos = (guardado.adornos || []).filter(a => Array.isArray(a) && ADORNOS.some(d => d.t === a[0]));
+  let luces = guardado.luces !== false;
+  const guardarArbol = () => { estado.arbol = { adornos, luces }; guardar(); };
+
+  Sonido.musica('navidad');
+  const s = pantallaNivel('navidad', cont, `
+    <div class="arbol-zona"><canvas class="arbol-lienzo pixelado" width="${W}" height="${H}"></canvas></div>
+    <div class="herramientas">
+      <button class="btn-mini" data-h="deshacer">↩ DESHACER</button>
+      <button class="btn-mini" data-h="luces"></button>
+      <button class="btn-mini" data-h="borrar">🗑 BORRAR TODO</button>
+    </div>
+    <div class="bandeja">${ADORNOS.map(a => `<button class="adorno-btn" data-t="${a.t}"><img class="pixelado" src="${spriteURL(a.t)}" alt=""></button>`).join('')}</div>`,
+    '✨ ¡Listo!');
+  const zona = $('.arbol-zona', s), cv = $('.arbol-lienzo', s), g = cv.getContext('2d');
+  const listoBtn = $('.btn-pista', s), lucesBtn = $('[data-h="luces"]', s);
+  g.imageSmoothingEnabled = false;
+
+  // el lienzo ocupa todo lo que puede sin deformarse
+  function medir() {
+    const r = zona.getBoundingClientRect();
+    const e = Math.max(1, Math.min(r.width / W, r.height / H));
+    cv.style.width = Math.floor(W * e) + 'px'; cv.style.height = Math.floor(H * e) + 'px';
+  }
+  medir();
+  if (window.ResizeObserver) new ResizeObserver(() => { if (ctl.vivo()) medir(); }).observe(zona);
+  else window.addEventListener('resize', () => { if (ctl.vivo()) medir(); });
+
+  let elegido = 'bolaRoja', arrastre = null, ocupado = false, puestos = 0;
+  const dichos = new Set();
+  const tieneEstrella = () => adornos.some(a => a[0] === 'estrella');
+  function pintarBandeja() {
+    $$('.adorno-btn', s).forEach(b => {
+      b.classList.toggle('elegido', b.dataset.t === elegido);
+      b.classList.toggle('usado', b.dataset.t === 'estrella' && tieneEstrella());
+    });
+    lucesBtn.textContent = luces ? '💡 LUCES' : '💡 SIN LUCES';
+    lucesBtn.classList.toggle('encendido', luces);
+  }
+  pintarBandeja();
+
+  // pixel del árbol bajo el dedo
+  function aArbol(e) {
+    const r = cv.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+  }
+  function enPantalla(x, y) {
+    const r = cv.getBoundingClientRect();
+    return [r.left + x / W * r.width, r.top + y / H * r.height];
+  }
+  // el punto del árbol más cercano donde cabe un adorno (o null si está muy lejos)
+  function encajar(x, y) {
+    let mejor = null, dm = 13 * 13;
+    for (const p of A.dentro) {
+      const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (d < dm) { dm = d; mejor = p; }
+    }
+    return mejor && [...mejor];
+  }
+  const alSuelo = (x, y) => [Math.round(Math.max(SUELO[0], Math.min(SUELO[1], x))), Math.round(Math.max(SUELO[2], Math.min(SUELO[3], y)))];
+  function tocado(x, y) {
+    for (let k = adornos.length - 1; k >= 0; k--) {
+      const a = adornos[k];
+      if (a[0] === 'estrella') continue;
+      const sp = sprite(a[0]);
+      if (Math.abs(x - a[1]) <= sp.width / 2 + 1.5 && Math.abs(y - a[2]) <= sp.height / 2 + 1.5) return a;
+    }
+    return null;
+  }
+
+  function ponerEstrella() {
+    if (tieneEstrella()) return;
+    adornos.push(['estrella', PUNTA[0], PUNTA[1]]);
+    guardarArbol(); pintarBandeja();
+    Sonido.sfx('colgar');
+    const [x, y] = enPantalla(PUNTA[0], PUNTA[1]);
+    Efectos.estallido(x, y, 30, Efectos.DORADO, 1.2);
+    ctl.progreso(1);                                       // ¡una de las 19 estrellas!
+    burbuja(cont.estrella, 3200);
+  }
+  function comentar(t) {
+    const unaVez = (clave, frases) => { if (!dichos.has(clave) && frases && frases.length) { dichos.add(clave); burbuja(azar(frases), 2400); return true; } };
+    if (t === 'galleta' && unaVez('galleta', cont.frasesGalleta)) return;
+    if (tipoAdorno(t) === 'suelo' && unaVez('regalo', cont.frasesRegalo)) return;
+    if (puestos % 6 === 0 && Math.random() < 0.7) burbuja(azar(cont.frases || ['¡Qué bonito! ✨']), 2000);
+  }
+
+  function colocar(t, x, y) {
+    if (tipoAdorno(t) === 'punta') {
+      if (tieneEstrella()) burbuja(cont.yaEstrella || '¡La estrella ya está en la punta! ⭐', 1800);
+      else ponerEstrella();
+      return;
+    }
+    if (adornos.length >= 140) { burbuja(cont.lleno || '¡El árbol ya no aguanta más adornos! 😅', 2000); return; }
+    const p = tipoAdorno(t) === 'suelo' ? alSuelo(x, y) : encajar(x, y);
+    if (!p) { Sonido.sfx('error'); burbuja(cont.fuera || '¡Ponlo en el árbol! 🎄', 1500); return; }
+    adornos.push([t, p[0], p[1]]);
+    guardarArbol();
+    Sonido.sfx('colgar');
+    puestos++; comentar(t);
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (ocupado || !ctl.vivo()) return;
+    const [x, y] = aArbol(e);
+    const a = tocado(x, y);
+    if (a) {                                                // agarrar un adorno para moverlo
+      arrastre = a; arrastre.dedo = [a[1] - x, a[2] - y];   // para que no salte al dedo
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      Sonido.sfx('tap');
+      return;
+    }
+    colocar(elegido, x, y);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!arrastre) return;
+    const [x, y] = aArbol(e);
+    arrastre[1] = x + arrastre.dedo[0]; arrastre[2] = y + arrastre.dedo[1];
+  });
+  const soltar = () => {
+    if (!arrastre) return;
+    const a = arrastre; arrastre = null;
+    const x = a[1], y = a[2];
+    const fuera = x < -2 || x > W + 2 || y < -2 || y > H + 2;
+    const p = fuera ? null : (tipoAdorno(a[0]) === 'suelo' ? (y > 60 ? alSuelo(x, y) : null) : encajar(x, y));
+    const k = adornos.indexOf(a);
+    if (k >= 0) adornos.splice(k, 1);
+    if (p) { adornos.push([a[0], p[0], p[1]]); Sonido.sfx('colgar'); }
+    else {
+      Sonido.sfx('quitar');
+      const [sx, sy] = enPantalla(Math.max(0, Math.min(W, x)), Math.max(0, Math.min(H, y)));
+      Efectos.estallido(sx, sy, 8, ['#f4f4f4', '#c7dcea'], 0.6);
+    }
+    guardarArbol();
+  };
+  cv.addEventListener('pointerup', soltar);
+  cv.addEventListener('pointercancel', soltar);
+
+  $('.bandeja', s).addEventListener('click', e => {
+    const b = e.target.closest('.adorno-btn');
+    if (!b || ocupado) return;
+    Sonido.sfx('tap');
+    if (tipoAdorno(b.dataset.t) === 'punta') { colocar('estrella'); return; }   // la estrella va sola a la punta
+    elegido = b.dataset.t; pintarBandeja();
+  });
+  $('.herramientas', s).addEventListener('click', async e => {
+    const b = e.target.closest('[data-h]');
+    if (!b || ocupado) return;
+    Sonido.sfx('tap');
+    if (b.dataset.h === 'luces') { luces = !luces; guardarArbol(); pintarBandeja(); }
+    else if (b.dataset.h === 'deshacer') {
+      if (!adornos.length) return;
+      adornos.pop(); guardarArbol(); pintarBandeja(); Sonido.sfx('quitar');
+    } else if (b.dataset.h === 'borrar') {
+      if (!adornos.length) return;
+      ocupado = true;
+      const r = await elegir(cont.preguntaBorrar || '¿Quito todos los adornos?', ['Sí, empiezo de nuevo', 'No, déjalos']);
+      ocupado = false;
+      if (r === 0) { adornos.length = 0; guardarArbol(); pintarBandeja(); Sonido.sfx('quitar'); }
+    }
+  });
+
+  // animación: lucecitas que parpadean y la estrella que brilla
+  let ultimo = 0;
+  (function cuadro(ahora) {
+    if (!ctl.vivo()) return;
+    requestAnimationFrame(cuadro);
+    if (ahora - ultimo < 80) return;
+    ultimo = ahora;
+    g.clearRect(0, 0, W, H);
+    pintarArbol(g, adornos, luces, ahora / 1000, 0, 0, arrastre);
+  })(0);
+
+  await dialogo(cont.intro);
+  if (!ctl.vivo()) return esperarSiempre();
+
+  return new Promise(resolve => {
+    listoBtn.onclick = async () => {
+      if (ocupado) return;
+      ocupado = true;
+      Sonido.sfx('tap');
+      const r = await elegir(cont.confirmar || '¿Terminaste tu árbol?', ['¡Sí, quedó precioso! 🎄', 'No, sigo decorando']);
+      if (r !== 0 || !ctl.vivo()) { ocupado = false; return; }
+      if (!tieneEstrella()) {
+        await dialogo(cont.sinEstrella);
+        if (!ctl.vivo()) return;
+        ponerEstrella();
+        await esperar(1600);
+      }
+      Sonido.sfx('victoria');
+      Efectos.en(cv, 40, Efectos.FIESTA, 1.4);
+      await esperar(1200);
+      resolve(await postalArbol(adornos, luces, cont));
+    };
+  });
+}
+
+// La postal con su árbol, para que se la pueda guardar
+async function postalArbol(adornos, luces, cont = {}) {
+  const E = 6, W = 96, H = 136, ARRIBA = 22, { W: AW } = ARBOL;
+  const f = document.createElement('canvas'); f.width = W; f.height = H;
+  const g = f.getContext('2d');
+  const cielo = ['#0b0d1c', '#10183a', '#16224d', '#1d2d5e', '#26396e', '#30477d', '#3b5587'];
+  cielo.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, Math.floor(i * H / cielo.length), W, Math.ceil(H / cielo.length) + 1); });
+  let x = 1712;
+  const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { g.globalAlpha = 0.4 + rnd() * 0.6; g.fillStyle = rnd() < 0.3 ? '#ffcd75' : '#f4f4f4'; g.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 1, 1); }
+  g.globalAlpha = 1;
+  g.fillStyle = '#dfe9f2'; g.fillRect(0, H - 18, W, 18);
+  g.fillStyle = '#f4f4f4'; for (let i = 0; i < W; i++) g.fillRect(i, H - 18 - Math.round(Math.abs(Math.sin(i * 0.2)) * 2), 1, 3);
+  pintarArbol(g, adornos, luces, 0.3, (W - AW) / 2, ARRIBA);
+  // marco
+  g.fillStyle = '#1a1c2c'; g.fillRect(0, 0, W, 2); g.fillRect(0, H - 2, W, 2); g.fillRect(0, 0, 2, H); g.fillRect(W - 2, 0, 2, H);
+  g.fillStyle = '#ffcd75'; g.fillRect(2, 2, W - 4, 1); g.fillRect(2, H - 3, W - 4, 1); g.fillRect(2, 2, 1, H - 4); g.fillRect(W - 3, 2, 1, H - 4);
+
+  const cv = document.createElement('canvas'); cv.width = W * E; cv.height = H * E;
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.drawImage(f, 0, 0, W * E, H * E);
+  if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, esperar(1500)]);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const letrero = (texto, y, tam, col) => {
+    c.font = `${tam}px "Press Start 2P", monospace`;
+    c.fillStyle = '#1a1c2c'; c.fillText(texto, W * E / 2 + E / 2 + 2, y + E / 2 + 2);
+    c.fillStyle = '#b13e53'; c.fillText(texto, W * E / 2 + E / 2, y + E / 2);
+    c.fillStyle = col; c.fillText(texto, W * E / 2, y);
+  };
+  // el texto de arriba, partido en renglones parejos
+  const palabras = txt(cont.textoPostal || '¡Tu árbol ya está listo para esta Navidad!').toUpperCase().split(/\s+/);
+  const max = Math.floor((W - 10) / 3), total = palabras.join(' ').length;
+  const limite = Math.min(max, Math.ceil(total / Math.ceil(total / max)) + 3);
+  const renglones = [''];
+  for (const p of palabras) {
+    const r = renglones[renglones.length - 1];
+    if (r && (r + ' ' + p).length > limite) renglones.push(p); else renglones[renglones.length - 1] = r ? r + ' ' + p : p;
+  }
+  const alto = 6, y0 = (ARRIBA - 2) / 2 - (renglones.length - 1) * alto / 2;
+  renglones.forEach((r, i) => letrero(r, (y0 + i * alto) * E, 3 * E, '#ffcd75'));
+  letrero(`${txt(cont.piePostal || '{nombre} · Navidad').toUpperCase()} ${new Date().getFullYear()}`, (H - 7) * E, 3 * E, '#f4f4f4');
+  try { return cv.toDataURL('image/png'); } catch (_) { return ''; }
+}
+
+async function postalNavidad(src, cont) {
+  const s = pantalla('postal', `
+    <div class="titulo-pixel">¡TU ÁRBOL!</div>
+    ${src ? `<img class="postal-img" src="${src}" alt="Tu árbol de Navidad">` : ''}
+    <p class="nota">${esc(txt(cont.notaPostal || 'Toca GUARDAR para quedarte la postal 📷'))}</p>
+    <div class="barra-abajo">
+      ${src ? '<button class="btn azul btn-guardar">📷 Guardar</button>' : ''}
+      <button class="btn btn-seguir oculto">Continuar ▶</button>
+    </div>`);
+  Sonido.sfx('fragmento');
+  await esperar(900);
+  Efectos.en($('.postal-img', s) || s, 40, Efectos.FIESTA, 1.3);
+  await esperar(300);
+  await dialogo(cont.final);
+  const guardarBtn = $('.btn-guardar', s);
+  if (guardarBtn) guardarBtn.onclick = () => {
+    Sonido.sfx('tap');
+    const a = document.createElement('a');
+    a.href = src; a.download = `arbol-de-${txt(C.nombre).toLowerCase()}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  const b = $('.btn-seguir', s);
+  b.classList.remove('oculto');
+  b.onclick = () => { Sonido.sfx('tap'); pantallaMapa(); };
 }

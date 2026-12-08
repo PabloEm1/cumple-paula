@@ -28,7 +28,7 @@ El resto de archivos no hace falta tocarlo.
 5. Fotos necesarias:
    - **Memoria (nivel 1):** 6 fotos.
    - **Foto pixelada (nivel 2):** 4 fotos. Para cada una, la respuesta correcta va primero en `opciones`. Por ejemplo: `"El viaje a ..."`.
-   - **Rompecabezas (nivel 5):** 1 foto. El juego la recorta en cuadrado por el centro, así que conviene que tenga la cara al centro. La actual es `fotos/puzzle.jpg`, un recorte cuadrado de `flores-sorpresa.jpg`.
+   - **Rompecabezas (nivel 6, el castillo):** 1 foto. El juego la recorta en cuadrado por el centro, así que conviene que tenga la cara al centro. La actual es `fotos/puzzle.jpg`, un recorte cuadrado de `flores-sorpresa.jpg`.
 
 ### La carta
 1. Abre `carta.txt` y escribe la carta. Sepárala en 5 trozos con una línea que tenga solo `---`.
@@ -55,6 +55,14 @@ Ejecútalo dentro de la carpeta `cumple-paula` y abre http://localhost:8719
 ### Privacidad
 - La carta va cifrada: sin la clave 17/12 no se puede leer, ni siquiera mirando el código.
 - Las **fotos también van cifradas** con la misma clave (`fotos-cifradas/`). Sin 17/12 son solo datos ilegibles. Las originales están en `fotos/`, que no se sube.
+
+### Los niveles
+1. Bosque de los Recuerdos (memoria) · 2. Torre de la Fotógrafa · 3. Valle del Ketchup · 4. Cine Encantado ·
+**5. Aldea de la Navidad** · 6. Castillo de las Estrellas.
+
+- La **Aldea de la Navidad** no es una prueba: Paula decora su propio árbol como quiera. No da fragmento de la carta (siguen siendo 5), pero sí una estrella: la de la punta del árbol. Al terminar le sale una postal con su árbol que puede guardar. Su árbol queda guardado y lo puede seguir cambiando si vuelve.
+- En el mapa, los lugares que siguen bajo la niebla no enseñan su nombre (salen como `? ? ?`) hasta que la niebla se va.
+- Los textos de Stitch en la Navidad están en `js/contenido.js`, en `navidad`.
 
 ## Notas
 - En iPhone, si el interruptor de silencio está activado puede que no suene. Hay un botón 🔊 para activar o quitar el sonido.

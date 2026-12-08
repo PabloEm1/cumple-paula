@@ -65,13 +65,64 @@ async function unirFragmentos() {
   await esperar(700);
 }
 
+// ---------------------------------------------------------------------
+//  La carta, en pixel art: marco con esquinas de pixel, papel con textura,
+//  sello de lacre, los 5 trozos pegados con cinta y Stitch de pegatina
+// ---------------------------------------------------------------------
+const _texturas = {};
+function texturaURL(nombre, w, h, pintar) {
+  if (!_texturas[nombre]) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    pintar(c.getContext('2d'), w, h);
+    _texturas[nombre] = c.toDataURL();
+  }
+  return _texturas[nombre];
+}
+function azarDe(semilla) { let x = semilla; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
+
+// papel: manchitas y fibras suaves (se repite como mosaico)
+const papelURL = () => texturaURL('papel', 32, 32, (g, w, h) => {
+  const r = azarDe(4217);
+  g.fillStyle = '#f6ecd2'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 80; i++) { g.fillStyle = r() < 0.6 ? '#efe2c2' : '#fbf5e6'; g.fillRect(r() * w | 0, r() * h | 0, 1, 1); }
+  for (let i = 0; i < 7; i++) { g.fillStyle = '#e9d8b0'; g.fillRect(r() * w | 0, r() * h | 0, 2, 1); }
+});
+// marco (border-image, 3 trozos de 8px): contorno, borde gastado, línea roja y línea dorada
+const marcoURL = () => texturaURL('marco', 24, 24, (g) => {
+  const COL = { 0: '#1a1c2c', 1: '#d8bf8a', 2: '#efe0bd', 3: '#f6ecd2', 4: '#b13e53', 5: '#f6ecd2', 6: '#d9a441', 7: '#f6ecd2' };
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+    const dx = Math.min(x, 23 - x), dy = Math.min(y, 23 - y), d = Math.min(dx, dy);
+    if (d >= 8) continue;
+    if (dx < 8 && dy < 8 && dx + dy < 3) continue;                 // esquina escalonada
+    g.fillStyle = (dx < 8 && dy < 8 && dx + dy === 3) ? COL[0] : COL[d];
+    g.fillRect(x, y, 1, 1);
+  }
+  // rombito dorado en cada esquina, por dentro de las líneas
+  g.fillStyle = '#d9a441';
+  for (const [cx, cy] of [[6, 6], [17, 6], [6, 17], [17, 17]]) { g.fillRect(cx, cy, 1, 1); }
+});
+// rasgadura donde se unieron dos trozos
+const rasgaduraURL = () => texturaURL('rasgadura', 8, 4, (g) => {
+  const Y = [1, 0, 1, 2, 3, 2, 1, 2];
+  Y.forEach((y, x) => { g.fillStyle = '#cdb27c'; g.fillRect(x, y, 1, 1); g.fillStyle = '#fffaf0'; g.fillRect(x, y + 1, 1, 1); });
+});
+
 function mostrarCarta(primeraVez) {
-  const parrafos = CARTA.join('\n\n').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  let k = 0;
+  const parrafos = frag => frag.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+    .map(p => `<p style="animation-delay:${primeraVez ? (0.6 + (k++) * 0.6).toFixed(1) : 0}s">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const trozos = CARTA.map(parrafos).filter(Boolean);
+  const costura = i => `<div class="costura" style="--rasgadura:url(${rasgaduraURL()})">
+      <span class="cinta" style="left:${12 + (i * 23) % 20}%;transform:rotate(${i % 2 ? 4 : -5}deg)"></span>
+      <span class="cinta" style="right:${10 + (i * 17) % 18}%;transform:rotate(${i % 2 ? -3 : 6}deg)"></span></div>`;
   const s = pantalla('carta-pantalla', `
     <div class="carta-scroll">
-      <article class="carta papel">
+      <article class="carta" style="--papel:url(${papelURL()});--marco:url(${marcoURL()})">
+        <img class="sello pixelado" src="${spriteURL('sello')}" alt="">
         <h2>${esc(txt(C.final.tituloCarta))}</h2>
-        ${parrafos.map((p, i) => `<p style="animation-delay:${primeraVez ? (0.4 + i * 0.6).toFixed(1) : 0}s">${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}
+        <div class="divisor"><i></i><img class="pixelado" src="${spriteURL('corazon')}" alt=""><i></i></div>
+        <div class="carta-texto">${trozos.map((t, i) => (i ? costura(i) : '') + t).join('')}</div>
+        <div class="carta-pie"><img class="pegatina pixelado" src="${spriteURL('blu')}" alt=""></div>
       </article>
       <div class="carta-botones"><button class="btn">${esc(txt(C.final.botonEstrellas))}</button></div>
     </div>`);

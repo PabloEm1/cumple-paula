@@ -18,6 +18,16 @@ const Sonido = (() => {
       bajo: [48,55,48,55, 45,52,45,52, 41,48,41,48, 43,50,43,50],
       tipoLead: 'square', volLead: 0.09, tipoBajo: 'triangle', volBajo: 0.22,
     },
+    // Jingle Bells (melodía popular de dominio público), para la Aldea de la Navidad
+    navidad: {
+      bpm: 150,
+      lead: [76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0, 76,0,79,0,72,0,0,74, 76,0,0,0,0,0,0,0,
+             77,0,77,0,77,0,0,77, 77,0,76,0,76,0,76,76, 76,0,74,0,74,0,76,0, 74,0,0,0,79,0,0,0,
+             76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0, 76,0,79,0,72,0,0,74, 76,0,0,0,0,0,0,0,
+             77,0,77,0,77,0,0,77, 77,0,76,0,76,0,76,76, 79,0,79,0,77,0,74,0, 72,0,0,0,0,0,0,0],
+      bajo: [48,55,48,55, 48,55,48,55, 48,55,48,55, 48,55,48,55, 41,48,41,48, 48,55,48,55, 38,45,38,45, 43,50,43,50, 48,55,48,55, 48,55,48,55, 48,55,48,55, 48,55,48,55, 41,48,41,48, 48,55,48,55, 43,50,43,50, 48,55,48,55],
+      tipoLead: 'square', volLead: 0.075, tipoBajo: 'triangle', volBajo: 0.2,
+    },
     final: {
       bpm: 84,
       lead: [65,69,72,77,72,69,65,69, 60,64,67,72,67,64,60,64, 57,60,64,69,64,60,57,60, 55,59,62,67,62,59,55,59],
@@ -93,6 +103,8 @@ const Sonido = (() => {
       case 'dorado': arpegio([84, 88, 91, 96], 0.04, 0.1, 'square', 0.08); break;
       case 'fragmento': arpegio([72, 76, 79, 84, 79, 84, 88], 0.09, 0.2, 'square', 0.09); break;
       case 'victoria': arpegio([72, 76, 79, 84, 84, 88, 91, 96], 0.1, 0.25, 'square', 0.09); break;
+      case 'colgar': arpegio([84, 91, 96], 0.04, 0.22, 'triangle', 0.16); break;
+      case 'quitar': tono(700, t, 0.12, 'triangle', 0.14, master, 260); break;
       case 'magia': arpegio([72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98], 0.06, 0.3, 'triangle', 0.14); break;
     }
   }
@@ -103,7 +115,7 @@ const Sonido = (() => {
     tono(f(midi + 12), ctx.currentTime, dur * 0.6, 'square', 0.03);
   }
 
-  // nombre: 'aventura', 'final', 'cancion' (el archivo de la carta) o null (silencio)
+  // nombre: 'aventura', 'navidad', 'final', 'cancion' (el archivo de la carta) o null (silencio)
   function musica(nombre) {
     if (nombre === 'cancion' && !(window.CONTENIDO && CONTENIDO.final && CONTENIDO.final.cancion)) nombre = 'final';
     pistaPedida = nombre;

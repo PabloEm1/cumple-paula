@@ -212,7 +212,9 @@ img { -webkit-user-drag: none; }
 .nodo.actual .circulo > span { background: var(--amarillo); animation: latido 1s infinite steps(2); }
 .nodo.actual .etiqueta { color: var(--amarillo); }
 .nodo.bloqueado .circulo > span { background: #262b44; }
-.nodo.bloqueado .etiqueta { color: var(--gris); }
+.nodo.bloqueado .etiqueta { color: var(--gris); letter-spacing: 1px; }
+.nodo .etiqueta.revelada { animation: revelarNombre .7s steps(5); }
+@keyframes revelarNombre { 0% { transform: scale(.4); opacity: 0; filter: brightness(3); } 60% { transform: scale(1.2); opacity: 1; } }
 .nodo .check { position: absolute; right: 2px; bottom: 2px; font-size: 12px; color: var(--negro); background: var(--lima); padding: 2px 3px; font-family: var(--pixel); }
 @keyframes latido { 50% { background: var(--naranja); } }
 .blu-mapa { position: absolute; width: auto; height: 40px; margin: -72px 0 0 14px; animation: rebote .7s infinite steps(2); pointer-events: none; }
@@ -300,6 +302,38 @@ img { -webkit-user-drag: none; }
 .ver-foto { position: absolute; inset: 0; background-size: cover; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 2; }
 .puzzle.viendo .ver-foto { opacity: 1; }
 
+/* --- navidad: decorar el árbol --- */
+.nivel-navidad .nivel-cuerpo { justify-content: flex-start; gap: 10px; padding: 8px 10px 0; }
+.arbol-zona { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+.arbol-lienzo { display: block; touch-action: none; filter: drop-shadow(0 4px 0 #00000055); }
+.herramientas { display: flex; gap: 8px; justify-content: center; }
+.herramientas .btn-mini { font-size: 8px; padding: 8px 7px; }
+.herramientas .btn-mini.encendido { background: var(--amarillo); color: var(--negro); }
+.bandeja {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%; padding: 8px;
+  background: #1a1c2cdd; box-shadow: 0 0 0 3px var(--negro), inset 0 0 0 2px #3a4466;
+}
+.adorno-btn {
+  aspect-ratio: 1; min-width: 0; padding: 0; border: 0; display: grid; place-items: center;
+  background: #2b3150; box-shadow: 0 0 0 2px var(--negro), inset -3px -3px 0 #00000066;
+}
+.adorno-btn img { width: 66%; height: 66%; object-fit: contain; filter: drop-shadow(1px 1px 0 #00000088); }
+.adorno-btn:active { transform: translateY(2px); }
+.adorno-btn.elegido { background: var(--amarillo); box-shadow: 0 0 0 2px var(--negro), inset -3px -3px 0 var(--naranja); animation: pop .3s steps(3); }
+.adorno-btn.usado { filter: grayscale(.6) brightness(.7); }
+.nivel-navidad .barra-abajo { padding-top: 10px; }
+
+/* --- la postal del árbol --- */
+.postal { align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; }
+.postal-img {
+  width: auto; height: auto; max-width: min(78%, 300px); max-height: calc(100dvh - 300px); image-rendering: pixelated;
+  box-shadow: 0 0 0 4px var(--negro), 0 10px 0 4px #00000066; transform: rotate(-3deg);
+  animation: entrarPieza 1s ease-out; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;
+}
+.postal .nota { margin: 0; font-size: 22px; color: var(--blanco); text-shadow: 2px 2px 0 var(--negro); }
+.postal .barra-abajo { padding-top: 4px; }
+.postal .btn { font-size: 11px; padding: 14px 12px; white-space: nowrap; }
+
 /* ================= FRAGMENTO CONSEGUIDO ================= */
 .fragmento { align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center; }
 .pieza-grande {
@@ -325,14 +359,33 @@ img { -webkit-user-drag: none; }
 @keyframes aclarar { from { filter: brightness(4); } }
 .carta-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 22px 16px 10px; }
 .carta {
-  position: relative; padding: 26px 20px 30px; font-size: 24px; line-height: 28px;
-  box-shadow: 0 0 0 4px var(--negro), 0 10px 0 4px #00000066; transform: rotate(-.6deg);
+  position: relative; margin: 26px 0 0; padding: 30px 14px 18px; font-size: 24px; line-height: 27px; color: var(--tinta);
+  border: 24px solid transparent; border-image: var(--marco) 8 / 24px round;
+  background: var(--papel) 0 0 / 96px 96px repeat; background-clip: padding-box;
+  box-shadow: inset 0 0 0 3px #efe0bd, inset 0 0 0 6px #f3e7c9;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 8px 0 #00000077);
   -webkit-user-select: text; user-select: text;
 }
-.carta h2 { margin: 0 0 10px; font-family: var(--pixel); font-size: 14px; line-height: 28px; color: var(--rojo); }
-.carta p { margin: 0 0 28px; animation: tinta 1.2s both; white-space: normal; }
+.carta .sello { position: absolute; left: 50%; top: -52px; width: 52px; height: auto; transform: translateX(-50%); filter: drop-shadow(0 4px 0 #00000066); animation: selloCae .6s steps(6) both; }
+@keyframes selloCae { from { transform: translate(-50%, -30px) scale(1.6); opacity: 0; } }
+.carta h2 { margin: 6px 0 8px; font-family: var(--pixel); font-size: 14px; line-height: 1.6; text-align: center; color: var(--rojo); text-shadow: 2px 2px 0 #e9d3a3; }
+.divisor { display: flex; align-items: center; gap: 8px; margin: 0 6px 18px; }
+.divisor i { flex: 1; height: 3px; background: repeating-linear-gradient(90deg, #d9a441 0 6px, transparent 6px 9px); }
+.divisor img { width: 22px; height: auto; }
+.carta p { margin: 0 0 22px; animation: tinta 1.2s both; white-space: normal; }
+.carta-texto > p:first-child::first-letter { float: left; margin: 3px 8px 0 0; font-family: var(--pixel); font-size: 30px; line-height: 1; color: var(--rojo); text-shadow: 3px 3px 0 #e9c46a; }
 .carta p:last-child { margin-bottom: 0; }
 @keyframes tinta { from { opacity: 0; filter: blur(4px); } }
+/* donde se juntaron dos trozos: una rasgadura con dos cintas */
+.costura { position: relative; height: 12px; margin: 4px -14px 22px; background: var(--rasgadura) 0 50% / 16px 8px repeat-x; image-rendering: pixelated; }
+.cinta {
+  position: absolute; top: -7px; width: 50px; height: 22px;
+  background: linear-gradient(transparent calc(100% - 3px), #e0b85a99 0), repeating-linear-gradient(90deg, #fff3b0ee 0 4px, #ffe28ae0 4px 8px);
+  clip-path: polygon(0 0, 100% 0, 94% 20%, 100% 40%, 94% 60%, 100% 80%, 94% 100%, 0 100%, 6% 80%, 0 60%, 6% 40%, 0 20%);
+}
+.carta-pie { display: flex; justify-content: flex-end; margin-top: 10px; }
+.pegatina { width: 64px; height: auto; transform: rotate(8deg); filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 0 #00000044); }
 .carta-botones { display: flex; justify-content: center; padding: 24px 0 18px; }
 
 .constelacion { align-items: center; justify-content: center; text-align: center; }

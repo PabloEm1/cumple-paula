@@ -31,17 +31,27 @@ const lista = x => (Array.isArray(x) ? x : [x]).filter(Boolean);
 // ---------------------------------------------------------------------
 //  Progreso guardado en el teléfono
 // ---------------------------------------------------------------------
-const ESTRELLAS_POR_NIVEL = [4, 4, 4, 4, 3]; // total 19
+// En el orden de NIVELES (js/niveles.js): bosque, torre, ketchup, cine, navidad, castillo
+const ESTRELLAS_POR_NIVEL = [4, 4, 3, 4, 1, 3]; // total 19
 const LLAVE = 'paula19_progreso';
 
 function cargarEstado() {
   let e = {};
   try { e = JSON.parse(localStorage.getItem(LLAVE) || '{}'); } catch (_) {}
+  // Progreso guardado con la versión de 5 niveles: "todo hecho" era 5, ahora es 6
+  if (!e.v) {
+    if (e.completados >= 5) e.completados = 6;
+    if (e.mapaVisto >= 5) e.mapaVisto = 6;
+    e.v = 2;
+  }
   return Object.assign({ completados: 0, introVista: false, clave: null, finalVisto: false, despedidaVista: false }, e);
 }
 let estado = cargarEstado();
 function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(estado)); } catch (_) {} }
 function estrellasBase() { return ESTRELLAS_POR_NIVEL.slice(0, estado.completados).reduce((a, b) => a + b, 0); }
+// No todos los niveles dan un fragmento de la carta (la Navidad no): esto los cuenta
+const daFragmento = i => NIVELES[i].fragmento !== false;
+function fragmentosHasta(n) { let k = 0; for (let i = 0; i < n; i++) if (daFragmento(i)) k++; return k; }
 
 // ---------------------------------------------------------------------
 //  Carta cifrada (AES-GCM con la fecha como contraseña)
@@ -206,7 +216,7 @@ function crearCielo() {
 }
 
 // Iconos en pixel art de cada lugar del mapa
-const ICONOS = { memoria: 'pino', borrosa: 'camara', ketchup: 'heinz', cine: 'palomitas', puzzle: 'castillo' };
+const ICONOS = { memoria: 'pino', borrosa: 'camara', ketchup: 'heinz', cine: 'palomitas', navidad: 'arbolNavidad', puzzle: 'castillo' };
 function icono(nombre, clase = '') { return `<img class="icono pixelado ${clase}" src="${spriteURL(nombre)}" alt="">`; }
 
 function cargarImagen(src) {
@@ -395,7 +405,7 @@ async function irTrasClave() {
   if (!estado.introVista) {
     await dialogo(C.intro);
     estado.introVista = true; guardar();
-  } else if (estado.completados > 0 && estado.completados < 5) {
+  } else if (estado.completados > 0 && estado.completados < NIVELES.length) {
     await dialogo(C.bienvenida);
   }
 }
@@ -462,7 +472,7 @@ function pantallaClave() {
 // ---------------------------------------------------------------------
 //  Mapa del reino
 // ---------------------------------------------------------------------
-const POS_MAPA = [[27, 87], [72, 68], [28, 49], [72, 30], [40, 10]];
+const POS_MAPA = [[27, 88], [72, 73], [28, 58], [72, 42], [30, 26], [64, 10]];
 
 function pantallaMapa() {
   nivelToken = null;
@@ -472,23 +482,40 @@ function pantallaMapa() {
   const antes = Math.min(estado.mapaVisto ?? comp, comp);
   estado.mapaVisto = comp; guardar();
   window.MAPA_PROGRESO = { antes, ahora: comp };
+  const total = NIVELES.length;
+  // Lo que está bajo la niebla no enseña su nombre. Si la niebla se está yendo ahora,
+  // los lugares que destapa se revelan cuando termina (ver revelar() más abajo).
+  const oculto = i => i > comp || (antes < comp && i > antes);
+  const nodoInterior = i => {
+    const cont = C.niveles[NIVELES[i].id];
+    return {
+      cls: i < comp ? 'hecho' : (i === comp ? 'actual' : 'bloqueado'),
+      circulo: `<span>${icono(ICONOS[NIVELES[i].id] || 'estrella')}</span>${i < comp ? '<b class="check">✓</b>' : ''}`,
+      nombre: txt(cont.lugar).toUpperCase(),
+    };
+  };
   const nodos = NIVELES.map((n, i) => {
-    const cont = C.niveles[n.id];
-    const cls = i < comp ? 'hecho' : (i === comp ? 'actual' : 'bloqueado');
     const [x, y] = POS_MAPA[i];
-    return `<button class="nodo ${cls}" data-i="${i}" style="left:${x}%;top:${y}%">
-      <span class="circulo"><span>${i > comp ? icono('candado', 'chico') : icono(ICONOS[n.id] || 'estrella')}</span>${i < comp ? '<b class="check">✓</b>' : ''}</span>
-      <span class="etiqueta">${esc(txt(cont.lugar).toUpperCase())}</span></button>`;
+    if (oculto(i)) {
+      return `<button class="nodo bloqueado${i <= comp ? ' por-revelar' : ''}" data-i="${i}" style="left:${x}%;top:${y}%">
+        <span class="circulo"><span>${icono('candado', 'chico')}</span></span>
+        <span class="etiqueta">? ? ?</span></button>`;
+    }
+    const d = nodoInterior(i);
+    return `<button class="nodo ${d.cls}" data-i="${i}" style="left:${x}%;top:${y}%">
+      <span class="circulo">${d.circulo}</span>
+      <span class="etiqueta">${esc(d.nombre)}</span></button>`;
   }).join('');
-  const blu = comp < 5
+  const blu = comp < total
     ? `<img class="blu-mapa pixelado" src="${spriteURL('blu')}" alt="" style="left:${POS_MAPA[comp][0]}%;top:${POS_MAPA[comp][1]}%">` : '';
-  const boton = comp >= 5
+  const boton = comp >= total
     ? `<div class="barra-abajo"><button class="btn btn-final">${estado.finalVisto ? '✉ Leer la carta' : '✉ Unir los fragmentos'}</button></div>` : '';
+  const frags = fragmentosHasta(comp);
 
   const s = pantalla('mapa', `
     <div class="hud"><button class="btn-mini btn-sonido"></button>
       <span class="hud-titulo">${esc(txt(C.tituloJuego).toUpperCase())}</span>${hudEstrellas(estrellasBase())}</div>
-    <div class="barra-fragmentos">CARTA: ${[0, 1, 2, 3, 4].map(i => `<span class="slot ${i < comp ? 'lleno' : ''}"></span>`).join('')}</div>
+    <div class="barra-fragmentos">CARTA: ${[0, 1, 2, 3, 4].map(i => `<span class="slot ${i < frags ? 'lleno' : ''}"></span>`).join('')}</div>
     <div class="mapa-zona">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline class="camino" points="${POS_MAPA.map(p => p.join(',')).join(' ')}"/></svg>
       ${nodos}${blu}
@@ -509,15 +536,29 @@ function pantallaMapa() {
   const bf = $('.btn-final', s);
   if (bf) bf.onclick = () => { Sonido.sfx('tap'); secuenciaFinal(); };
 
+  // Destapa los lugares que estaban bajo la niebla: candado fuera y aparece su nombre
+  function revelar() {
+    $$('.nodo.por-revelar', s).forEach(nodo => {
+      const d = nodoInterior(+nodo.dataset.i);
+      nodo.classList.remove('bloqueado', 'por-revelar');
+      nodo.classList.add(d.cls);
+      $('.circulo', nodo).innerHTML = d.circulo;
+      const et = $('.etiqueta', nodo);
+      et.textContent = d.nombre;
+      et.classList.add('revelada');
+    });
+  }
+
   if (antes < comp) {
     // la niebla empieza a irse ~0,85 s después de cambiar de pantalla y tarda ~1,7 s
     setTimeout(() => { if (s.isConnected) Sonido.sfx('magia'); }, 850);
     setTimeout(() => {
       if (!s.isConnected) return;
+      revelar();
       Efectos.en($('.nodo.actual .circulo', s) || bf, 30, Efectos.DORADO, 1.1);
-      Sonido.sfx(comp >= 5 ? 'victoria' : 'estrella');
+      Sonido.sfx(comp >= total ? 'victoria' : 'estrella');
       const m = C.mapa || {};
-      burbuja(comp >= 5 ? (m.todoDespejado || '¡Todo el reino brilla! ✨') : (m.nieblaFuera || '¡La niebla se fue! ✨'), 2800);
+      burbuja(comp >= total ? (m.todoDespejado || '¡Todo el reino brilla! ✨') : (m.nieblaFuera || '¡La niebla se fue! ✨'), 2800);
     }, 2500);
   }
 }
@@ -529,7 +570,7 @@ async function entrarNivel(i) {
   const def = NIVELES[i];
   const cont = C.niveles[def.id];
   const ctl = crearControl(i);
-  await def.jugar(ctl, cont);
+  const resultado = await def.jugar(ctl, cont);
   if (!ctl.vivo()) return;
   ctl.progreso(1);
   await colaEstrellas;
@@ -537,13 +578,15 @@ async function entrarNivel(i) {
   nivelToken = null;
   estado.completados = Math.max(estado.completados, i + 1);
   guardar();
-  await pantallaFragmento(i, cont);
+  if (def.terminar) await def.terminar(resultado, cont);   // niveles sin fragmento (la Navidad)
+  else await pantallaFragmento(i, cont);
 }
 
 async function pantallaFragmento(i, cont) {
-  const texto = esc(CARTA[i] || '').replace(/\n/g, '<br>');
+  const f = fragmentosHasta(i);                 // qué trozo de la carta toca
+  const texto = esc(CARTA[f] || '').replace(/\n/g, '<br>');
   const s = pantalla('fragmento', `
-    <div class="titulo-pixel">¡FRAGMENTO<br>${i + 1} DE 5!</div>
+    <div class="titulo-pixel">¡FRAGMENTO<br>${f + 1} DE ${CARTA.length}!</div>
     <div class="pieza-grande papel" style="clip-path:${poligonoRoto()}"><div class="borroso">${texto}</div></div>
     <p class="nota">Se podrá leer cuando juntes los 5…</p>
     <button class="btn oculto">Continuar ▶</button>`);
@@ -556,7 +599,7 @@ async function pantallaFragmento(i, cont) {
   b.classList.remove('oculto');
   b.onclick = () => {
     Sonido.sfx('tap');
-    if (i === 4 && !estado.finalVisto) secuenciaFinal();
+    if (i === NIVELES.length - 1 && !estado.finalVisto) secuenciaFinal();
     else pantallaMapa();
   };
 }

@@ -43,8 +43,10 @@ const Escena = (() => {
     if (c.includes('nivel-borrosa')) return 'torre';
     if (c.includes('nivel-ketchup')) return 'atardecer';
     if (c.includes('nivel-cine')) return 'cine';
+    if (c.includes('nivel-navidad') || c.includes(' postal ')) return 'invierno';
     if (c.includes('nivel-puzzle')) return 'castillo';
     if (c.includes(' fragmento ')) return 'magia';
+    if (c.includes(' carta-pantalla ')) return 'velada';
     return 'nocheSimple';
   }
   function poner(clase) {
@@ -315,13 +317,14 @@ const Escena = (() => {
   function progresoReino(c, pts, cerca) {
     const prog = window.MAPA_PROGRESO || { antes: 0, ahora: 0 };
     const { antes, ahora } = prog;
+    const N = pts.length;
     const animar = antes < ahora && !prog.animado;
     prog.animado = true;                       // si se repinta (girar el móvil...), ya sin animación
     const tIni = t;
 
     // flores alrededor de los lugares superados
     const FLORES = ['#ff77a8', '#ffcd75', '#f4f4f4', '#73eff7', '#ef7d57'];
-    for (let i = 0; i < Math.min(ahora, 5); i++) {
+    for (let i = 0; i < Math.min(ahora, N); i++) {
       const [nx, ny] = pts[i];
       for (let k = 0; k < 34; k++) {
         const a = rnd() * Math.PI * 2, r = 12 + rnd() * 12;
@@ -336,7 +339,7 @@ const Escena = (() => {
     }
     // brillitos: alrededor de los lugares superados y polvo de estrellas en el camino recorrido
     const brillos = [];
-    for (let i = 0; i < Math.min(ahora, 5); i++) {
+    for (let i = 0; i < Math.min(ahora, N); i++) {
       const [nx, ny] = pts[i];
       for (let k = 0; k < 6; k++) brillos.push({ x: nx + (rnd() - 0.5) * 34, y: ny + (rnd() - 0.5) * 28, f: rnd() * 6, v: 1.5 + rnd() * 2 });
       const q = pts[i + 1];
@@ -360,7 +363,7 @@ const Escena = (() => {
     });
 
     // niebla sobre lo que falta por desbloquear
-    const borde = n => n >= 5 ? -30 : pts[n][1] - 16;   // la niebla tapa lo que está por encima de esta línea
+    const borde = n => n >= N ? -30 : pts[n][1] - 16;   // la niebla tapa lo que está por encima de esta línea
     const ANCHO_BORDE = 26, M = 8;
     const nw = w + M * 2, nh = h + ANCHO_BORDE + 40;
     const niebla = document.createElement('canvas'); niebla.width = nw; niebla.height = nh;
@@ -390,8 +393,8 @@ const Escena = (() => {
     }
 
     // ¡todo completado!: el castillo brilla y hay fuegos artificiales
-    if (ahora >= 5) {
-      const [cx, cy] = pts[4].map(Math.round);
+    if (ahora >= N) {
+      const [cx, cy] = pts[N - 1].map(Math.round);
       resplandor(c, cx, cy, 30, '#ffcd75', 0.22);
       resplandor(c, cx, cy, 18, '#fff3b0', 0.18);
       chispasSuben(14, ['#ffcd75', '#fff3b0', '#ff77a8'], 5);
@@ -431,6 +434,16 @@ const Escena = (() => {
       for (let i = 0; i < w / 6; i++) pino(c, rnd() * w, h * 0.88 + rnd() * 3, 6 + rnd() * 6, '#0b0d1c');
       relieve(c, h * 0.93, 2, 0.06, 5, '#0b0d1c', '#141a33');
       fugaces(h * 0.4);
+    },
+    // detrás de la carta: noche tranquila, luna, estrellas fugaces y brillitos que suben despacio
+    velada(c) {
+      franjas(c, ['#0b0d1c', '#10142b', '#161d3d', '#1d2650', '#29366f', '#3b3a7a', '#5d275d'], 0, h);
+      estrellas(c, Math.round(w * h / 90), h * 0.85, 20);
+      luna(c, colX0 + colW * 0.15, h * 0.08, Math.max(6, Math.round(colW * 0.07)));
+      relieve(c, h * 0.9, 4, 0.05, 2, '#1d1535', '#33224d');
+      for (let i = 0; i < w / 7; i++) pino(c, rnd() * w, h * 0.93 + rnd() * 3, 5 + rnd() * 5, '#0b0d1c');
+      fugaces(h * 0.5);
+      chispasSuben(18, ['#ffcd75', '#fff3b0', '#ff77a8', '#73eff7'], 2.5);
     },
     nocheSimple(c) {
       franjas(c, NOCHE, 0, h);
@@ -529,9 +542,39 @@ const Escena = (() => {
         if (cerca(x, y, 6) || Math.abs(y - ry(x)) < 7) continue;
         px(c, x, y, ['#ff77a8', '#ffcd75', '#f4f4f4', '#73eff7'][Math.floor(rnd() * 4)]);
       }
+      // la Aldea de la Navidad: un parche de nieve con pinitos nevados (solo cuando ya llegó hasta ahí)
+      const iNav = typeof NIVELES !== 'undefined' ? NIVELES.findIndex(n => n.id === 'navidad') : -1;
+      if (iNav >= 0 && pts[iNav] && (window.MAPA_PROGRESO || {}).ahora >= iNav) {
+        const [sx, sy] = pts[iNav].map(Math.round), R = 30;
+        for (let j = -R; j <= R; j++) for (let i = -R - 8; i <= R + 8; i++) {
+          const d = Math.hypot(i / 1.25, j) / R + Math.sin(i * 0.5 + j * 0.3) * 0.05;
+          if (d > 1) continue;
+          const x = sx + i, y = sy + j;
+          if (d > 0.82 && BAYER[(y & 3) * 4 + (x & 3)] < (1 - d) * 90) px(c, x, y, '#dfe9f2');
+          else if (d <= 0.82) px(c, x, y, (x * 7 + y * 13) % 11 === 0 ? '#c7dcea' : '#f4f4f4');
+        }
+        if (pts.length) {                                  // el camino sigue viéndose sobre la nieve
+          for (const k of [iNav - 1, iNav]) {
+            const a = pts[k], b = pts[k + 1];
+            if (!a || !b) continue;
+            const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+            for (let q = 0; q <= n; q++) {
+              const x = Math.round(a[0] + (b[0] - a[0]) * q / n), y = Math.round(a[1] + (b[1] - a[1]) * q / n);
+              if (Math.hypot((x - sx) / 1.25, y - sy) > R) continue;
+              for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9) px(c, x + i, y + j, i * i + j * j > 4 ? '#94b0c2' : '#c7dcea');
+            }
+          }
+        }
+        for (const [dx, dy] of [[-30, -8], [-24, 10], [27, -12], [31, 6], [-12, 22], [16, 20]]) {
+          const x = sx + dx, y = sy + dy;
+          rect(c, x - 3, y + 1, 7, 2, '#94b0c2');
+          pino(c, x, y, 10, '#1e7a3c', '#f4f4f4');
+          px(c, x, y - 10, '#ffcd75');
+        }
+      }
       vineta(c, '#257179', 0.78);
       nubes(4, 0, h, 0.55, true);
-      if (pts.length === 5) progresoReino(c, pts, cerca);
+      if (pts.length > 1 && pts.length === POS_MAPA.length) progresoReino(c, pts, cerca);
     },
     bosque(c) {
       franjas(c, ['#081418', '#0b1d20', '#0e2a2c', '#12383a', '#174645', '#1d5450'], 0, h * 0.72);
@@ -643,6 +686,74 @@ const Escena = (() => {
       antorcha(c, colX0 + colW * 0.33, my + 8);
       antorcha(c, colX0 + colW * 0.67, my + 8);
       fugaces(h * 0.4);
+    },
+    // La Aldea de la Navidad: noche de nieve, casitas con luz y una guirnalda arriba
+    invierno(c) {
+      franjas(c, ['#0b0d1c', '#10183a', '#16224d', '#1d2d5e', '#26396e', '#30477d', '#3b5587'], 0, h * 0.72);
+      estrellas(c, Math.round(w * h / 110), h * 0.55);
+      luna(c, colX0 + colW * 0.8, h * 0.13, Math.max(6, Math.round(colW * 0.07)));
+      relieve(c, h * 0.64, 6, 0.045, 1, '#94b0c2', '#c7dcea');
+      for (let x = -4; x < w + 4; x += 4 + rnd() * 5) pino(c, x, h * 0.66 + rnd() * 3, 8 + rnd() * 6, '#1d4a4a', '#c7dcea');
+      relieve(c, h * 0.7, 4, 0.07, 3, '#c7dcea', '#f4f4f4');
+      // casitas con ventanas encendidas y humo
+      const casa = (x, base, ancho, alto, pared, techo) => {
+        x = Math.round(x); base = Math.round(base);
+        rect(c, x - ancho / 2, base - alto, ancho, alto, pared);
+        rect(c, x - ancho / 2, base - alto, ancho, 1, '#00000033');
+        for (let k = 0; k <= ancho / 2 + 1; k++) rect(c, x - ancho / 2 - 1 + k, base - alto - k, ancho + 2 - k * 2, 1, k < 2 ? '#f4f4f4' : techo);
+        rect(c, x + ancho / 4, base - alto - ancho / 2, 2, 4, '#5c3a1e');
+        const vx = x - Math.round(ancho / 4) - 1, vy = base - alto + 2;
+        rect(c, vx, vy, 3, 3, '#ffcd75'); px(c, vx + 1, vy, '#ef7d57'); px(c, vx + 1, vy + 2, '#ef7d57');
+        resplandor(c, vx + 1, vy + 1, 6, '#ffcd75', 0.14);
+        rect(c, x + 1, base - 4, 3, 4, '#5c3a1e'); px(c, x + 3, base - 2, '#ffcd75');
+        rect(c, x - ancho / 2 - 1, base, ancho + 2, 1, '#f4f4f4');
+        const hx = x + ancho / 4 + 1, hy = base - alto - ancho / 2 - 1;
+        const humo = Array.from({ length: 4 }, (_, k) => ({ f: k / 4 }));
+        actores.push((g, t) => {
+          for (const p of humo) {
+            const k = (t * 0.25 + p.f) % 1;
+            g.globalAlpha = (1 - k) * 0.5; g.fillStyle = '#c7dcea';
+            g.fillRect(Math.round(hx + Math.sin(t + p.f * 6) * 2 + k * 4), Math.round(hy - k * 14), 2, 2);
+          }
+          g.globalAlpha = 1;
+        });
+      };
+      casa(colX0 + colW * 0.12, h * 0.75, 12, 7, '#a22633', '#5d275d');
+      casa(colX0 + colW * 0.88, h * 0.76, 14, 8, '#3b5dc9', '#29366f');
+      if (w > colW + 30) { casa(colX0 - 14, h * 0.74, 10, 6, '#38b764', '#1e7a3c'); casa(colX0 + colW + 14, h * 0.74, 10, 6, '#ef7d57', '#a22633'); }
+      relieve(c, h * 0.8, 3, 0.05, 5, '#dfe9f2', '#f4f4f4');
+      for (let y = Math.round(h * 0.8); y < h; y++) for (let x = 0; x < w; x++) if ((x * 5 + y * 3) % 23 === 0) px(c, x, y, '#c7dcea');
+      // guirnalda de lucecitas arriba, de lado a lado
+      const focos = [];
+      for (let x = 0; x < w; x++) {
+        const y = 3 + Math.round(Math.abs(Math.sin(x * Math.PI / 24)) * 5);
+        px(c, x, y, '#1e4a2c');
+        if (x % 6 === 3) focos.push([x, y + 1]);
+      }
+      const COLS = ['#e43b44', '#ffcd75', '#41a6f6', '#a7f070', '#ff77a8'];
+      actores.push((g, t) => {
+        const fase = Math.floor(t * 2.5);
+        focos.forEach(([x, y], i) => {
+          const on = (i + fase) % 3 !== 0;
+          g.fillStyle = on ? COLS[i % COLS.length] : '#2b3150';
+          g.fillRect(x, y, 2, 2);
+          if (on) { g.globalAlpha = 0.35; g.fillRect(x - 1, y - 1, 4, 4); g.globalAlpha = 1; }
+        });
+      });
+      // copos de nieve cayendo
+      const copos = Array.from({ length: Math.round(w * h / 180) }, () => ({ x: rnd() * w, y: rnd() * h, v: 4 + rnd() * 8, f: rnd() * 6, g: rnd() < 0.2 }));
+      actores.push((g, t, dt) => {
+        g.fillStyle = '#f4f4f4';
+        for (const p of copos) {
+          p.y += p.v * dt;
+          if (p.y > h + 2) { p.y = -2; p.x = Math.random() * w; }
+          const x = Math.round(p.x + Math.sin(t * 0.9 + p.f) * 3), y = Math.round(p.y);
+          g.globalAlpha = p.g ? 1 : 0.75;
+          g.fillRect(x, y, 1, 1);
+          if (p.g) { g.globalAlpha = 0.5; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+        }
+        g.globalAlpha = 1;
+      });
     },
     magia(c) {
       rect(c, 0, 0, w, h, '#1d2650');
