@@ -570,6 +570,7 @@ async function entrarNivel(i) {
   const def = NIVELES[i];
   const cont = C.niveles[def.id];
   const ctl = crearControl(i);
+  Sonido.musica(def.id);                         // cada nivel tiene su propia música (js/audio.js)
   const resultado = await def.jugar(ctl, cont);
   if (!ctl.vivo()) return;
   ctl.progreso(1);

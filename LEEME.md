@@ -42,6 +42,7 @@ python -m http.server 8719
 Ejecútalo dentro de la carpeta `cumple-paula` y abre http://localhost:8719
 
 - `http://localhost:8719/?reiniciar` borra el progreso y empieza de cero.
+- `http://localhost:8719/?musica=ketchup` hace sonar solo la música de ese nivel, para escucharla (toca la pantalla para que empiece). Valen: `memoria`, `borrosa`, `ketchup`, `cine`, `navidad`, `puzzle`, `aventura` (el mapa) y `final`. Las músicas están en `js/audio.js`.
 
 > ⚠ En el celular no funciona con la IP del PC (http://192.168…), porque el cifrado exige https. Para probar en el celular, usa el link de GitHub Pages.
 
