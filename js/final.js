@@ -13,12 +13,32 @@ async function secuenciaFinal() {
   mostrarCarta(true);
 }
 
+// ---------------------------------------------------------------------
+//  La unión de los fragmentos, en cuatro tiempos:
+//   1. los trozos entran volando desde fuera y se quedan flotando, desordenados
+//   2. se cargan de luz y toman impulso hacia fuera (empieza la canción)
+//   3. encajan uno a uno, de arriba abajo: «clac», temblor, chispas y la
+//      costura brilla y se cierra
+//   4. la carta entera late, sale un rayo de luz que la cruza, rayos detrás,
+//      fuegos de chispas... y el destello blanco que lleva a leerla
+// ---------------------------------------------------------------------
+// Anima con la Web Animations API y deja el último cuadro puesto en el estilo
+function animar(el, cuadros, opciones) {
+  const a = el.animate(cuadros, Object.assign({ fill: 'forwards' }, opciones));
+  return a.finished.then(() => {
+    const ultimo = cuadros[cuadros.length - 1];
+    for (const k in ultimo) if (k !== 'offset' && k !== 'easing') el.style[k] = ultimo[k];
+    a.cancel();
+  }, () => {});
+}
+
 async function unirFragmentos() {
-  const s = pantalla('union', `<div class="hoja-union"></div><div class="destello"></div>`);
-  Sonido.musica(null);   // un momento de silencio mientras aparecen las piezas...
-  const hoja = $('.hoja-union', s);
+  const s = pantalla('union', `<div class="rayos"></div><div class="hoja-union"></div><div class="destello"></div>`);
+  Sonido.musica(null);   // un momento de silencio mientras llegan las piezas...
+  const hoja = $('.hoja-union', s), rayos = $('.rayos', s);
   const { width: W, height: H } = hoja.getBoundingClientRect();
   const n = CARTA.length, J = 9, D = 12;
+  const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // bordes rotos compartidos entre piezas vecinas, para que encajen perfecto
   const bordes = [];
@@ -26,43 +46,151 @@ async function unirFragmentos() {
     bordes.push(Array.from({ length: D + 1 }, (_, k) =>
       (b === 0 || b === n) ? 0 : (k % 2 ? 1 : -1) * J * (0.35 + Math.random() * 0.65)));
   }
+
+  // dónde flota cada pieza: en otro orden, ladeadas y alternando izquierda/derecha
+  const huecos = mezclar([...Array(n).keys()]);
+  const flotando = [], piezas = [], cuerpos = [];
   for (let i = 0; i < n; i++) {
     const arriba = i * H / n - J, alto = H / n + 2 * J, pts = [];
     for (let k = 0; k <= D; k++) pts.push(`${(k / D * 100).toFixed(1)}% ${(i * H / n + bordes[i][k] - arriba).toFixed(1)}px`);
     for (let k = D; k >= 0; k--) pts.push(`${(k / D * 100).toFixed(1)}% ${((i + 1) * H / n + bordes[i + 1][k] - arriba).toFixed(1)}px`);
     const p = document.createElement('div');
-    p.className = 'pieza-union papel';
-    const tx = (Math.random() - 0.5) * W * 1.1, ty = (i - (n - 1) / 2) * H * 0.12 + (Math.random() - 0.5) * H * 0.5;
-    p.style.cssText = `top:${arriba}px;height:${alto}px;background-position:0 ${-arriba}px;clip-path:polygon(${pts.join(',')});` +
-      `transform:translate(${tx}px,${ty}px) rotate(${((Math.random() - 0.5) * 80).toFixed(0)}deg) scale(.8)`;
+    p.className = 'pieza-union';
+    p.style.cssText = `top:${arriba}px;height:${alto}px`;
+    // el trozo de carta lleva su propio texto, borroso: aún no se puede leer
+    p.innerHTML = `<div class="pieza-cuerpo papel" style="background-position:0 ${-arriba}px;clip-path:polygon(${pts.join(',')})">
+      <div class="pieza-texto" style="top:${J + 4}px">${esc(CARTA[i]).replace(/\n/g, '<br>')}</div></div>`;
     hoja.appendChild(p);
+    piezas.push(p); cuerpos.push(p.firstElementChild);
+
+    const centro = (i + 0.5) * H / n - H / 2;                    // centro natural, relativo al centro de la hoja
+    const destinoY = (huecos[i] - (n - 1) / 2) * H * 0.2;
+    const lado = huecos[i] % 2 ? 1 : -1;
+    const fx = lado * W * (0.1 + Math.random() * 0.12), fy = destinoY - centro + (Math.random() - 0.5) * 16;
+    const fr = lado * (8 + Math.random() * 16);
+    flotando.push(`translate(${fx.toFixed(0)}px,${fy.toFixed(0)}px) rotate(${fr.toFixed(0)}deg) scale(.82)`);
+    // desde fuera de la pantalla, por el lado donde se va a quedar
+    const ex = lado * (window.innerWidth * 0.5 + W), ey = fy - H * 0.35 + Math.random() * H * 0.2;
+    p.dataset.entrada = `translate(${ex.toFixed(0)}px,${ey.toFixed(0)}px) rotate(${(lado * (160 + Math.random() * 140)).toFixed(0)}deg) scale(.6)`;
+    p.style.transform = quieto ? flotando[i] : p.dataset.entrada;
+    p.style.opacity = 0;
   }
-  await esperar(80);
-  const piezas = $$('.pieza-union', hoja);
+  const caja = () => hoja.getBoundingClientRect();
+  const chispasEn = (fy, num, colores, fuerza) => {
+    const r = caja();
+    for (let k = 0; k < 3; k++) Efectos.estallido(r.left + r.width * (0.2 + k * 0.3), r.top + fy, num, colores, fuerza);
+  };
 
-  // 1. aparecen flotando
-  piezas.forEach((p, i) => setTimeout(() => {
-    p.style.transition = 'opacity .4s';
+  await esperar(450);                                    // que termine de destaparse la pantalla
+
+  // ---------- 1. llegan volando y se quedan flotando ----------
+  const flotes = [];
+  const llegar = (p, i) => {
     p.style.opacity = 1;
-    Sonido.nota(72 + i * 2, 0.25);
-  }, i * 280));
-  await esperar(piezas.length * 280 + 700);
+    Sonido.nota(72 + [0, 2, 4, 7, 9][i % 5], 0.3);
+    const ida = quieto ? Promise.resolve() :
+      animar(p, [{ transform: p.dataset.entrada }, { transform: flotando[i] }],
+        { duration: 750, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+    return ida.then(() => {
+      const r = p.getBoundingClientRect();
+      Efectos.estallido(r.left + r.width / 2, r.top + r.height / 2, 10, Efectos.DORADO, 0.6);
+      if (quieto) return;
+      // vaivén suave mientras esperan
+      const amp = 5 + Math.random() * 4, giro = 2 + Math.random() * 3;
+      flotes[i] = cuerpos[i].animate([
+        { transform: `translateY(${-amp}px) rotate(${-giro}deg)` },
+        { transform: `translateY(${amp}px) rotate(${giro}deg)` }],
+        { duration: 1500 + Math.random() * 700, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out', delay: -Math.random() * 1500 });
+    });
+  };
+  // entran en el orden en que flotan, de arriba abajo
+  const ordenEntrada = [...Array(n).keys()].sort((a, b) => huecos[a] - huecos[b]);
+  const llegadas = ordenEntrada.map((i, k) => esperar(k * 260).then(() => llegar(piezas[i], k)));
+  await Promise.all(llegadas);
+  await esperar(650);
 
-  // 2. vuelan y se unen... y empieza la canción
+  // ---------- 2. se cargan de luz y toman impulso ----------
   Sonido.musica('cancion');
   Sonido.sfx('magia');
-  piezas.forEach((p, i) => {
-    p.style.transition = `transform 1.1s cubic-bezier(.5,-0.35,.3,1.25) ${i * 0.13}s`;
-    p.style.transform = 'none';
-  });
-  await esperar(1100 + piezas.length * 130 + 300);
+  hoja.classList.add('cargando');
+  if (!quieto) {
+    await Promise.all(piezas.map((p, i) => animar(p, [{ transform: flotando[i] },
+      { transform: flotando[i].replace(/translate\(([-\d.]+)px,([-\d.]+)px\)/, (_, x, y) => `translate(${x * 1.35}px,${y * 1.15}px)`).replace('scale(.82)', 'scale(.78)') }],
+      { duration: 520, easing: 'cubic-bezier(.4,0,.6,1)' })));
+  }
 
-  // 3. brillan y destello
-  hoja.classList.add('brilla');
+  // ---------- 3. encajan una a una ----------
+  const costuras = [];
+  for (let i = 1; i < n; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    c.setAttribute('class', 'costura-luz');
+    c.setAttribute('viewBox', `0 ${i * H / n - J * 2} ${W} ${J * 4}`);
+    c.setAttribute('preserveAspectRatio', 'none');
+    c.style.top = `${i * H / n - J * 2}px`; c.style.height = `${J * 4}px`;
+    const pts = bordes[i].map((y, k) => `${(k / D * W).toFixed(1)},${(i * H / n + y).toFixed(1)}`).join(' ');
+    c.innerHTML = `<polyline points="${pts}" pathLength="1"/>`;
+    hoja.appendChild(c);
+    costuras[i] = c;
+  }
+  const temblor = (f) => hoja.animate([{ transform: 'none' }, { transform: `translate(${-3 * f}px,${2 * f}px)` },
+    { transform: `translate(${3 * f}px,${-2 * f}px)` }, { transform: `translate(${-1 * f}px,${1 * f}px)` }, { transform: 'none' }],
+    { duration: 240, easing: 'steps(4)' });
+
+  const encajar = async (i, k) => {
+    const p = piezas[i], cu = cuerpos[i];
+    if (flotes[i]) {                                     // deja el vaivén donde iba y lo endereza
+      const ahora = getComputedStyle(cu).transform;
+      flotes[i].cancel();
+      animar(cu, [{ transform: ahora === 'none' ? 'none' : ahora }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    }
+    p.style.zIndex = 10 + k;
+    if (!quieto) {
+      await animar(p, [{ transform: getComputedStyle(p).transform }, { transform: 'none' }],
+        { duration: 480, easing: 'cubic-bezier(.7,0,.25,1.25)' });
+    } else p.style.transform = 'none';
+    // ¡clac!
+    Sonido.sfx('encaje');
+    temblor(k === n - 1 ? 2 : 1);
+    cu.animate([{ filter: 'brightness(1.25)' }, { filter: 'brightness(1)' }], { duration: 380, easing: 'ease-out' });
+    for (const j of [i, i + 1]) {                        // las costuras con sus vecinas ya colocadas
+      const c = costuras[j];
+      if (!c || c.dataset.lista) continue;
+      const vecina = j === i ? i - 1 : i + 1;
+      if (!piezas[vecina].dataset.puesta) continue;
+      c.dataset.lista = 1;
+      c.classList.add('brilla');
+      chispasEn(j * H / n, 7, Efectos.DORADO, 0.7);
+    }
+    p.dataset.puesta = 1;
+  };
+  // de arriba abajo, cada una un poco antes de que la anterior acabe
+  const encajes = [];
+  for (let i = 0; i < n; i++) {
+    encajes.push(encajar(i, i));
+    await esperar(i === 0 ? 420 : 340);
+  }
+  await Promise.all(encajes);
+  await esperar(250);
+
+  // ---------- 4. ¡la carta entera! ----------
+  hoja.classList.remove('cargando');
+  hoja.classList.add('brilla', 'completa');
   Sonido.sfx('fragmento');
-  await esperar(900);
+  rayos.classList.add('activo');
+  const r = caja();
+  Efectos.estallido(r.left + r.width / 2, r.top + r.height / 2, 40, Efectos.DORADO, 1.6);
+  setTimeout(() => {
+    const r2 = caja();
+    Efectos.estallido(r2.left + r2.width * 0.15, r2.top + r2.height * 0.2, 22, Efectos.FIESTA, 1.1);
+    Efectos.estallido(r2.left + r2.width * 0.85, r2.top + r2.height * 0.3, 22, Efectos.FIESTA, 1.1);
+  }, 300);
+  if (!quieto) {
+    hoja.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07) translateY(-6px)', offset: 0.3 }, { transform: 'scale(1.03) translateY(-4px)' }],
+      { duration: 1100, easing: 'ease-out', fill: 'forwards' });
+  }
+  await esperar(1500);
   $('.destello', s).classList.add('activo');
-  await esperar(700);
+  await esperar(800);
 }
 
 // ---------------------------------------------------------------------

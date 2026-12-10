@@ -347,13 +347,42 @@ img { -webkit-user-drag: none; }
 .fragmento .btn { margin-top: 6px; }
 
 /* ================= FINAL ================= */
-.union { align-items: center; justify-content: center; }
+.union { align-items: center; justify-content: center; overflow: hidden; }
 .hoja-union { position: relative; width: min(80vw, 330px); height: min(64vh, 470px); }
-.pieza-union { position: absolute; left: 0; width: 100%; opacity: 0; filter: drop-shadow(0 6px 0 #00000055); }
-.hoja-union.brilla .pieza-union { filter: drop-shadow(0 0 14px var(--amarillo)) drop-shadow(0 0 4px #fff); transition: filter .5s; }
-.destello { position: absolute; inset: -40px; background: #fff; opacity: 0; pointer-events: none; }
-.destello.activo { animation: destello 1.2s forwards; }
-@keyframes destello { 40% { opacity: 1; } 100% { opacity: 1; } }
+.pieza-union { position: absolute; left: 0; width: 100%; will-change: transform; filter: drop-shadow(0 6px 0 #00000055); transition: filter .5s; }
+.pieza-cuerpo { position: absolute; inset: 0; overflow: hidden; }
+.pieza-texto { position: absolute; left: 16px; right: 14px; font-size: 22px; line-height: 28px; color: var(--tinta); opacity: .5; filter: blur(3px); }
+.hoja-union.cargando .pieza-union { filter: drop-shadow(0 0 8px var(--amarillo)) drop-shadow(0 4px 0 #00000055); }
+.hoja-union.brilla .pieza-union { filter: drop-shadow(0 0 14px var(--amarillo)) drop-shadow(0 0 4px #fff); }
+/* la costura entre dos trozos: se ilumina, se dibuja de lado a lado y se apaga */
+.costura-luz { position: absolute; left: 0; width: 100%; z-index: 30; overflow: visible; pointer-events: none; }
+.costura-luz polyline {
+  fill: none; stroke: #fff3b0; stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 4px var(--amarillo)) drop-shadow(0 0 8px var(--naranja));
+}
+.costura-luz.brilla polyline { animation: costura 1.1s ease-out forwards; }
+@keyframes costura { 0% { opacity: 1; stroke-dashoffset: 1; } 35% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+/* un rayo de luz que cruza la carta ya entera */
+.hoja-union::after {
+  content: ''; position: absolute; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, #fffbe8cc 47%, #fff 50%, #fffbe8cc 53%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 130% 0;
+}
+.hoja-union.completa::after { animation: barrido 1.1s .15s ease-in-out forwards; }
+@keyframes barrido { 0% { opacity: 1; background-position: 130% 0; } 90% { opacity: 1; } 100% { opacity: 0; background-position: -30% 0; } }
+/* rayos de sol detrás de la carta */
+.rayos {
+  position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(#ffcd7540 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, #0000 32%); mask: radial-gradient(circle, #000 0, #0000 32%);
+  opacity: 0; transform: scale(.3); pointer-events: none;
+}
+.rayos.activo { animation: rayosEntran .9s cubic-bezier(.2,.9,.3,1.2) forwards, rayosGiran 14s linear infinite; }
+@keyframes rayosEntran { to { opacity: 1; transform: scale(1); } }
+@keyframes rayosGiran { to { rotate: 360deg; } }
+.destello { position: absolute; inset: -40px; z-index: 50; background: radial-gradient(circle, #fff 0, #fff 55%, #fffbe8 100%); opacity: 0; pointer-events: none; }
+.destello.activo { animation: destello 1s ease-in forwards; }
+@keyframes destello { 0% { opacity: 1; clip-path: circle(0% at 50% 50%); } 55% { opacity: 1; clip-path: circle(75% at 50% 50%); } 100% { opacity: 1; clip-path: circle(75% at 50% 50%); } }
 
 .carta-pantalla { animation: aclarar 1s; }
 @keyframes aclarar { from { filter: brightness(4); } }

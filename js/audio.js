@@ -285,6 +285,8 @@ const Sonido = (() => {
       case 'victoria': arpegio([72, 76, 79, 84, 84, 88, 91, 96], 0.1, 0.25, 'square', 0.09); break;
       case 'colgar': arpegio([84, 91, 96], 0.04, 0.22, 'triangle', 0.16); break;
       case 'quitar': tono(700, t, 0.12, 'triangle', 0.14, master, 260); break;
+      // una pieza de la carta que encaja: golpe seco y un «clinc»
+      case 'encaje': tono(160, t, 0.09, 'square', 0.12, master, 55); tono(1760, t + 0.02, 0.07, 'triangle', 0.08); tono(2637, t + 0.05, 0.1, 'triangle', 0.05); break;
       case 'magia': arpegio([72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98], 0.06, 0.3, 'triangle', 0.14); break;
     }
   }
