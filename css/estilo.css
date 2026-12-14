@@ -247,17 +247,44 @@ img { -webkit-user-drag: none; }
   display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px;
   width: min(100%, calc((100dvh - 290px) * var(--cols) / var(--filas)));
 }
-.carta-mem { aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 600px; filter: drop-shadow(0 4px 0 #00000066); }
-.carta-mem .interior { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s; transform-style: preserve-3d; }
+.carta-mem { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 600px; filter: drop-shadow(0 4px 0 #00000066); transition: transform .1s; }
+.carta-mem:active:not(.hecha) { transform: scale(.94); }
+/* el giro se pasa un poquito y vuelve, como un muelle */
+.carta-mem .interior { position: relative; display: block; width: 100%; height: 100%; transition: transform .55s cubic-bezier(.3, 1.45, .55, 1); transform-style: preserve-3d; }
+/* mientras gira, se levanta y la sombra se aleja */
+.carta-mem.girando { z-index: 2; animation: levantar .55s ease-out; }
+@keyframes levantar { 40% { transform: translateY(-8px) scale(1.12); filter: drop-shadow(0 12px 0 #00000044); } }
+/* ¡pareja!: salto, borde verde y una estrellita que se pega en la esquina */
+.carta-mem.acierto { z-index: 2; animation: acierto .6s steps(6); }
+@keyframes acierto { 30% { transform: scale(1.18) rotate(-4deg); } 60% { transform: scale(.96) rotate(2deg); } }
+.carta-mem.hecha::after {
+  content: ''; position: absolute; right: -6px; top: -6px; width: 30%; aspect-ratio: 1; z-index: 3;
+  background: var(--img-estrella) center / contain no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 var(--negro)); animation: pegarEstrella .4s .15s steps(4) both;
+}
+@keyframes pegarEstrella { from { transform: scale(2.4) rotate(-40deg); opacity: 0; } }
+/* no son pareja: borde rojo y tiemblan */
+.carta-mem.fallo { animation: temblar .35s; }
+.carta-mem.fallo .frente { box-shadow: inset 0 0 0 3px var(--negro), inset 0 0 0 6px var(--rojo); }
 .carta-mem.abierta .interior, .carta-mem.hecha .interior, .carta-mem.ver .interior { transform: rotateY(180deg); }
 .cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .dorso {
-  background: repeating-conic-gradient(var(--verdeazul) 0 25%, var(--verde) 0 50%) 0 0 / 16px 16px;
-  box-shadow: inset 0 0 0 3px var(--negro), inset 0 0 0 6px var(--lima);
+  background:
+    linear-gradient(135deg, #ffffff30 0 18%, transparent 18% 100%),
+    repeating-conic-gradient(var(--verdeazul) 0 25%, var(--verde) 0 50%) 0 0 / 16px 16px;
+  box-shadow: inset 0 0 0 3px var(--negro), inset 0 0 0 6px var(--lima), inset 0 0 0 8px var(--negro), inset 0 -5px 0 8px #00000033;
   display: grid; place-items: center;
 }
 .dorso::after { content: ''; width: 46%; aspect-ratio: 1; background: var(--img-estrella) center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 var(--negro)); }
 .frente { transform: rotateY(180deg); background-size: cover; background-position: center; background-color: var(--negro); box-shadow: inset 0 0 0 3px var(--negro); }
+/* un reflejo de luz cruza la foto al darle la vuelta */
+.frente::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 35%, #ffffff88 46%, #ffffffcc 50%, #ffffff88 54%, transparent 65%) no-repeat;
+  background-size: 300% 100%; background-position: 150% 0;
+}
+.carta-mem.abierta .frente::after, .carta-mem.ver .frente::after { animation: reflejo .6s .25s ease-in-out; }
+@keyframes reflejo { from { opacity: 1; background-position: 150% 0; } to { opacity: 1; background-position: -50% 0; } }
 .carta-mem.hecha .frente { box-shadow: inset 0 0 0 3px var(--negro), inset 0 0 0 6px var(--lima); }
 
 /* --- foto pixelada --- */

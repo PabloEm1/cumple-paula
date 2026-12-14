@@ -85,11 +85,19 @@ async function nivelMemoria(ctl, cont) {
     const pintarPista = () => { pistaBtn.textContent = pistas > 0 ? `💡 Pista (${pistas})` : 'Sin pistas'; pistaBtn.disabled = pistas <= 0; };
     pintarPista();
 
+    // al girar, la carta se levanta un poco y su sombra se aleja (ver .girando en el CSS)
+    const girar = c => {
+      c.classList.remove('girando'); void c.offsetWidth; c.classList.add('girando');
+      clearTimeout(c._giro); c._giro = setTimeout(() => c.classList.remove('girando'), 600);
+    };
+    // la pista: todas se dan la vuelta en ola, una detrás de otra, y vuelven igual
     function verTodas() {
       bloqueo = true;
+      cartas.forEach((c, i) => { $('.interior', c).style.transitionDelay = `${i * 40}ms`; });
       cartas.forEach(c => c.classList.add('ver'));
       Sonido.sfx('voltear');
-      setTimeout(() => { cartas.forEach(c => c.classList.remove('ver')); bloqueo = false; }, 1600);
+      setTimeout(() => { cartas.forEach(c => c.classList.remove('ver')); Sonido.sfx('voltear'); }, 1600 + cartas.length * 40);
+      setTimeout(() => { cartas.forEach(c => { $('.interior', c).style.transitionDelay = ''; }); bloqueo = false; }, 2200 + cartas.length * 80);
     }
     pistaBtn.onclick = () => {
       if (bloqueo || pistas <= 0 || abierta) return;
@@ -102,22 +110,32 @@ async function nivelMemoria(ctl, cont) {
       const c = e.target.closest('.carta-mem');
       if (!c || bloqueo || c === abierta || c.classList.contains('hecha')) return;
       Sonido.sfx('voltear');
-      c.classList.add('abierta');
+      c.classList.add('abierta'); girar(c);
       if (!abierta) { abierta = c; return; }
       const a = abierta; abierta = null;
+      bloqueo = true;
+      await esperar(450);                                // que termine de girar antes de juzgar
       if (mazo[+a.dataset.k] === mazo[+c.dataset.k]) {
-        [a, c].forEach(x => { x.classList.add('hecha'); x.classList.remove('abierta'); Efectos.en(x, 12); });
+        // ¡pareja! saltan de alegría, se quedan con borde verde y una estrellita encima
+        [a, c].forEach(x => { x.classList.remove('girando', 'abierta'); x.classList.add('hecha', 'acierto'); Efectos.en(x, 16); });
+        setTimeout(() => [a, c].forEach(x => x.classList.remove('acierto')), 700);
         encontrados++;
         $('#pares', s).textContent = encontrados;
         Sonido.sfx('bien');
         ctl.progreso(encontrados / pares);
-        if (encontrados === pares) { bloqueo = true; pistaBtn.disabled = true; await esperar(900); resolve(); }
+        if (encontrados === pares) { pistaBtn.disabled = true; await esperar(900); resolve(); }
+        else bloqueo = false;
       } else {
-        bloqueo = true; fallos++;
-        setTimeout(async () => {
-          a.classList.remove('abierta'); c.classList.remove('abierta'); bloqueo = false;
-          if (fallos >= 10 && !ayudado && ctl.vivo()) { ayudado = true; await dialogo(cont.ayuda); verTodas(); }
-        }, 900);
+        // no son pareja: borde rojo, tiemblan y se vuelven a dar la vuelta
+        fallos++;
+        [a, c].forEach(x => x.classList.add('fallo'));
+        Sonido.sfx('deslizar');
+        await esperar(650);
+        [a, c].forEach(x => { x.classList.remove('fallo', 'abierta'); girar(x); });
+        Sonido.sfx('voltear');
+        await esperar(300);
+        bloqueo = false;
+        if (fallos >= 10 && !ayudado && ctl.vivo()) { ayudado = true; await dialogo(cont.ayuda); verTodas(); }
       }
     });
   });

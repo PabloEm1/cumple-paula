@@ -83,24 +83,14 @@ const Escena = (() => {
   function px(c, x, y, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), 1, 1); }
   function rect(c, x, y, ww, hh, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); }
 
-  // cielo en franjas con tramado entre colores
-  function franjas(c, cols, y0, y1) {
-    const alto = (y1 - y0) / cols.length;
-    cols.forEach((col, i) => {
-      const y = Math.floor(y0 + i * alto);
-      rect(c, 0, y, w, Math.ceil(alto) + 1, col);
-      if (i > 0) {
-        c.fillStyle = cols[i - 1];
-        for (let x = i % 2; x < w; x += 2) c.fillRect(x, y, 1, 1);
-        for (let x = (i + 1) % 4; x < w; x += 4) c.fillRect(x, y + 1, 1, 1);
-      }
-    });
-    rect(c, 0, Math.floor(y1), w, h - y1, cols[cols.length - 1]);
-  }
-  function estrellas(c, n, y1, titilan = 14) {
+  // cielo: antes eran franjas de color; ahora un degradado suave con tramado (ver «degradado»)
+  function franjas(c, cols, y0, y1) { degradado(c, cols, y0, y1); }
+  // evita(x, y): opcional, para no poner estrellas delante de algo (p. ej. el castillo)
+  function estrellas(c, n, y1, titilan = 14, evita = null) {
     const lista = [];
     for (let i = 0; i < n; i++) {
       const x = Math.floor(rnd() * w), y = Math.floor(rnd() * y1);
+      if (evita && evita(x, y)) continue;
       c.globalAlpha = 0.3 + rnd() * 0.7;
       px(c, x, y, rnd() < 0.25 ? '#ffcd75' : '#f4f4f4');
       if (i < titilan) lista.push({ x, y, f: rnd() * 6, v: 0.8 + rnd() * 1.8 });
@@ -336,22 +326,77 @@ const Escena = (() => {
   // ---------------------------------------------------------------
   const NOCHE = ['#0b0d1c', '#10142b', '#161d3d', '#1d2650', '#243063', '#2c3a74', '#36437c'];
 
-  function castilloLejano(c, x, base, col, ventana) {
-    x = Math.round(x); base = Math.round(base);
-    rect(c, x - 10, base - 8, 21, 8, col);                           // muralla
-    for (let i = -10; i <= 10; i += 2) rect(c, x + i, base - 9, 1, 1, col);
-    for (const tx of [-12, 9]) {                                     // torres
-      rect(c, x + tx, base - 14, 4, 14, col);
-      rect(c, x + tx, base - 15, 1, 1, col); rect(c, x + tx + 3, base - 15, 1, 1, col);
-      px(c, x + tx + 1, base - 11, ventana); px(c, x + tx + 2, base - 7, ventana);
+  // Castillo de cuento sobre su propia colina: muros con la luz de la luna arriba,
+  // tejados picudos, ventanas solo dentro de los muros (algunas se apagan y encienden)
+  // y una bandera que ondea. Se pinta así: colinaCastillo → las demás colinas → castilloCuento
+  const CAST = { muro: '#252e5e', luz: '#3d4c8c', sombra: '#1b2250', tejado: '#6b2f63', tejadoLuz: '#9a4373', tejadoSombra: '#45204a', hueco: '#0d1126' };
+  function colinaCastillo(c, x, cima, col, borde) {
+    x = Math.round(x); cima = Math.round(cima);
+    for (let i = -48; i <= 48; i++) {
+      const d = Math.max(0, Math.abs(i) - 20);              // meseta de ±20 donde se apoya
+      const y = cima + Math.round(d * d * 0.05);
+      if (y > h) continue;
+      rect(c, x + i, y, 1, h - y, col);
+      px(c, x + i, y, borde);
     }
-    rect(c, x - 3, base - 20, 7, 20, col);                           // torre central
-    for (let k = 0; k < 6; k++) rect(c, x - 3 + Math.ceil(k / 2), base - 21 - k, 7 - Math.ceil(k / 2) * 2, 1, col);
-    rect(c, x, base - 30, 1, 4, col); rect(c, x + 1, base - 30, 3, 2, '#e43b44');
-    px(c, x, base - 16, ventana); px(c, x - 1, base - 11, ventana); px(c, x + 1, base - 11, ventana);
-    rect(c, x - 1, base - 4, 3, 4, '#0b0d1c');
-    resplandor(c, x, base - 14, 6, ventana, 0.12);
   }
+  function castilloCuento(c, x, base) {
+    x = Math.round(x); base = Math.round(base);
+    const B = base;
+    const bloque = (x0, x1, arriba, almenas) => {
+      rect(c, x0, arriba, x1 - x0 + 1, B - arriba, CAST.muro);
+      rect(c, x0, arriba, x1 - x0 + 1, 1, CAST.luz);
+      rect(c, x1, arriba + 1, 1, B - arriba - 1, CAST.sombra);
+      if (almenas) for (let i = x0; i <= x1; i += 2) px(c, i, arriba - 1, CAST.luz);
+    };
+    const tejado = (cx, abajo, mitad, alto) => {
+      for (let k = 0; k < alto; k++) {
+        const m = Math.round(mitad * (1 - k / alto));
+        rect(c, cx - m, abajo - k, m * 2 + 1, 1, CAST.tejado);
+        if (m > 0) { rect(c, cx + 1, abajo - k, m, 1, CAST.tejadoSombra); px(c, cx - m, abajo - k, CAST.tejadoLuz); }
+      }
+      rect(c, cx - mitad - 1, abajo + 1, mitad * 2 + 3, 1, CAST.tejadoSombra);     // alero
+    };
+    const ventanas = [];
+    const ventana = (vx, vy, an, al) => { rect(c, vx, vy, an, al, '#ffcd75'); ventanas.push([vx, vy, an, al]); };
+
+    bloque(x - 13, x + 13, B - 8, true);                    // muralla
+    for (const tx of [x - 15, x + 15]) {                     // torres de los lados
+      bloque(tx - 2, tx + 2, B - 17, false);
+      tejado(tx, B - 18, 3, 8);
+      ventana(tx, B - 14, 1, 2); ventana(tx, B - 8, 1, 2);
+    }
+    ventana(x - 10, B - 5, 1, 2); ventana(x + 10, B - 5, 1, 2);
+    bloque(x - 7, x + 7, B - 15, true);                      // torre del homenaje
+    ventana(x - 5, B - 12, 2, 2); ventana(x + 4, B - 12, 2, 2);
+    bloque(x - 3, x + 3, B - 26, false);                     // torre central
+    tejado(x, B - 27, 4, 10);
+    ventana(x - 1, B - 22, 3, 3); px(c, x - 1, B - 22, CAST.muro); px(c, x + 1, B - 22, CAST.muro);   // ventana con arco
+    // puerta en arco, con luz cálida dentro, y un poco de luz en el suelo
+    rect(c, x - 1, B - 6, 3, 1, CAST.hueco); rect(c, x - 2, B - 5, 5, 5, CAST.hueco);
+    rect(c, x - 1, B - 3, 3, 3, '#a8503c'); px(c, x, B - 4, '#ef7d57');
+    c.globalAlpha = 0.5; rect(c, x - 2, B, 5, 1, '#ffcd75'); c.globalAlpha = 0.25; rect(c, x - 3, B + 1, 7, 1, '#ffcd75'); c.globalAlpha = 1;
+    // mástil y bandera (ondea), y ventanas que a ratos se apagan
+    const tope = B - 37;
+    rect(c, x, tope - 4, 1, 5, '#94b0c2');
+    const ondas = [['xxxx', 'xxx.'], ['xxx.', '.xxxx']];
+    const apagadas = new Set();
+    let espera = 2;
+    actores.push((g, t, dt) => {
+      ondas[Math.floor(t * 2.5) % 2].forEach((fila, j) => [...fila].forEach((ch, i) => {
+        if (ch === 'x') { g.fillStyle = j === 0 && i < 2 ? '#e43b44' : '#a22633'; g.fillRect(x + 1 + i, tope - 4 + j, 1, 1); }
+      }));
+      espera -= dt;
+      if (espera <= 0) {
+        espera = 1.5 + Math.random() * 2.5;
+        const k = Math.floor(Math.random() * ventanas.length);
+        if (apagadas.has(k)) apagadas.delete(k); else if (apagadas.size < 2) apagadas.add(k);
+      }
+      g.fillStyle = CAST.hueco;
+      for (const k of apagadas) { const [vx, vy, an, al] = ventanas[k]; g.fillRect(vx, vy, an, al); }
+    });
+  }
+
 
   // ---------------------------------------------------------------
   //  El mapa cambia con el progreso (window.MAPA_PROGRESO lo pone el mapa):
@@ -485,20 +530,22 @@ const Escena = (() => {
         const um = BAYER[(y & 3) * 4 + (x & 3)];
         if (v * 22 > um) px(c, x, y, v > 0.62 && v * 30 > um + 12 ? '#3e3a80' : '#2b2f6b');
       }
-      estrellas(c, Math.round(w * h / 110), h * 0.74, 18);
+      const castX = colX0 + colW * 0.8, castY = h * 0.73 - 10;
+      const tapaCastillo = (x, y) => Math.abs(x - castX) < 22 && y > castY - 44;
+      estrellas(c, Math.round(w * h / 110), h * 0.74, 18, (x, y) => tapaCastillo(x, y) || y > h * 0.66);
       // más polvo de estrellas dentro de la vía láctea
       for (let i = 0; i < w * 0.9; i++) {
         const k = rnd(), x = ax + lx * k + (rnd() - 0.5) * ancho * 1.2, y = ay + ly * k + (rnd() - 0.5) * ancho * 0.6;
         c.globalAlpha = 0.3 + rnd() * 0.5; px(c, x, y, rnd() < 0.3 ? '#ffcd75' : '#c7dcea');
       }
       c.globalAlpha = 1;
-      const lunaX = colX0 + colW * 0.8, lunaY = h * 0.42;
+      const lunaX = colX0 + colW * 0.8, lunaY = h * 0.37;
       luna(c, lunaX, lunaY, Math.max(6, Math.round(colW * 0.075)));
       // las 19 estrellas: crucecitas que laten despacio, cada una a su ritmo
       const diecinueve = [];
       while (diecinueve.length < 19) {
         const x = Math.round(colX0 + 4 + rnd() * (colW - 8)), y = Math.round(3 + rnd() * h * 0.55);
-        if (Math.hypot(x - lunaX, y - lunaY) < colW * 0.14) continue;      // lejos de la luna
+        if (Math.hypot(x - lunaX, y - lunaY) < colW * 0.14 || tapaCastillo(x, y)) continue;   // lejos de la luna y del castillo
         if (diecinueve.some(e => Math.hypot(e.x - x, e.y - y) < 9)) continue;
         diecinueve.push({ x, y, f: rnd() * 6, v: 0.6 + rnd() * 0.9 });
       }
@@ -513,9 +560,9 @@ const Escena = (() => {
       });
       fugaces(h * 0.45);
       // colinas lejanas con el castillo
+      colinaCastillo(c, castX, castY, '#1b2350', '#2c3a74');
       relieve(c, h * 0.73, 7, 0.045, 1, '#1b2350', '#2c3a74');
-      castilloLejano(c, colX0 + colW * 0.8, h * 0.72, '#10142b', '#ffcd75');
-      resplandor(c, Math.round(colX0 + colW * 0.8), Math.round(h * 0.69), 12, '#ffcd75', 0.08);
+      castilloCuento(c, castX, castY);
       relieve(c, h * 0.79, 4, 0.08, 3, '#131938', '#1d2650');
       for (let i = 0; i < w / 7; i++) pino(c, rnd() * w, h * 0.8 + rnd() * 2, 5 + rnd() * 5, '#0d1129');
       luciernagas(7, h * 0.66, h * 0.86);
