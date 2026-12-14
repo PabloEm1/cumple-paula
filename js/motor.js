@@ -586,16 +586,30 @@ async function entrarNivel(i) {
 
 async function pantallaFragmento(i, cont) {
   const f = fragmentosHasta(i);                 // qué trozo de la carta toca
+  const n = CARTA.length;
   const texto = esc(CARTA[f] || '').replace(/\n/g, '<br>');
+  // la mini carta: los trozos ya ganados, el nuevo (que se rellena al llegar) y los que faltan
+  const mini = Array.from({ length: n }, (_, k) =>
+    `<i class="${k < f ? 'lleno' : k === f ? 'nuevo' : ''}" style="clip-path:${poligonoRoto(k > 0, k < n - 1, 8, 2)}"></i>`).join('');
   const s = pantalla('fragmento', `
-    <div class="titulo-pixel">¡FRAGMENTO<br>${f + 1} DE ${CARTA.length}!</div>
-    <div class="pieza-grande papel" style="clip-path:${poligonoRoto()}"><div class="borroso">${texto}</div></div>
-    <p class="nota">Se podrá leer cuando juntes los 5…</p>
+    <div class="cartel"><div class="titulo-pixel">¡FRAGMENTO<br>${f + 1} DE ${n}!</div></div>
+    <div class="pieza-escena">
+      <div class="halo"></div>
+      <div class="pieza-flota"><div class="pieza-grande papel" style="clip-path:${poligonoRoto()}"><div class="borroso">${texto}</div></div></div>
+    </div>
+    <div class="frag-progreso">
+      <div class="mini-carta">${mini}</div>
+      <p class="nota">${f + 1 < n ? `Te ${n - f - 1 === 1 ? 'falta 1 trozo' : `faltan ${n - f - 1} trozos`}.<br>Se podrá leer cuando juntes los ${n}…` : `¡Ya tienes los ${n}!<br>Ahora toca unirlos…`}</p>
+    </div>
     <button class="btn oculto">Continuar ▶</button>`);
   Sonido.sfx('fragmento');
   await esperar(950);
   Efectos.en($('.pieza-grande', s), 40, Efectos.DORADO, 1.3);
-  await esperar(150);
+  await esperar(500);
+  // el trozo nuevo encaja en la mini carta
+  Sonido.sfx('encaje');
+  Efectos.en($('.mini-carta .nuevo', s), 14, Efectos.DORADO, 0.7);
+  await esperar(450);
   await dialogo(cont.final);
   const b = $('.btn', s);
   b.classList.remove('oculto');

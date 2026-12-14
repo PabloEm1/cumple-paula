@@ -47,6 +47,7 @@ const Escena = (() => {
     if (c.includes('nivel-puzzle')) return 'castillo';
     if (c.includes(' fragmento ')) return 'magia';
     if (c.includes(' carta-pantalla ')) return 'velada';
+    if (c.includes(' constelacion ')) return 'cosmos';
     return 'nocheSimple';
   }
   function poner(clase) {
@@ -212,6 +213,42 @@ const Escena = (() => {
       im._ojo = { pix, medio: Math.round((y0 + y1) / 2) + 1, piel: `rgb(${d[o]},${d[o + 1]},${d[o + 2]})` };
     } catch (e) { /* imagen «contaminada» (file://): sin parpadeo */ }
     return im._ojo;
+  }
+
+  // Stitch (el dibujo de Aseprite «bluMira») asomado detrás de una colina, mirando arriba:
+  // respira despacio y parpadea. «frente» es la colina, que se pinta encima de él.
+  function stitchMirando(cx, cima, escala, frente) {
+    const src = (typeof IMAGENES !== 'undefined' && IMAGENES.bluMira) || null;
+    actores.push((g, t) => {
+      const im = src && imagen(src);
+      if (im) {
+        const e = escala, sw = im.naturalWidth * e, sh = im.naturalHeight * e;
+        const x = Math.round(cx - sw / 2), y = Math.round(cima) - Math.round(im.naturalHeight * 0.78) * e - (Math.floor(t / 0.9) % 2);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(im, x, y, sw, sh);
+        const ciclo = t % 4.6, ojo = ojoDe(im);
+        if (ojo && (ciclo < 0.14 || (Math.floor(t / 4.6) % 3 === 2 && ciclo > 0.3 && ciclo < 0.42))) {
+          g.fillStyle = ojo.piel;
+          for (const [ox, oy] of ojo.pix) g.fillRect(x + ox * e, y + oy * e, e, e);
+          g.fillStyle = '#1b4b7e';
+          for (const [ox, oy] of ojo.pix) if (oy === ojo.medio) g.fillRect(x + ox * e, y + oy * e, e, e);
+        }
+      }
+      if (frente) g.drawImage(frente, 0, 0);
+    });
+  }
+  // nebulosa: nubes de color con tramado (ruido suave hecho con senos)
+  function nebulosa(c, cx, cy, rx, ry, cols, semilla = 1) {
+    for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(h, cy + ry); y++) for (let x = 0; x < w; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry, d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= 1) continue;
+      const ruido = Math.sin(x * 0.09 + semilla) * Math.cos(y * 0.11 - semilla) * 0.5 + Math.sin((x + y) * 0.05 + semilla * 2) * 0.5;
+      const v = (1 - d) * (0.75 + ruido * 0.45);
+      const um = BAYER[(y & 3) * 4 + (x & 3)] / 16;
+      if (v > 0.55 && v * 0.9 > um + 0.3) px(c, x, y, cols[2]);
+      else if (v > 0.3 && v > um * 0.8 + 0.15) px(c, x, y, cols[1]);
+      else if (v > um * 0.6) px(c, x, y, cols[0]);
+    }
   }
 
   // ---------------------------------------------------------------
@@ -593,26 +630,7 @@ const Escena = (() => {
       }
       relieve(f, h * 0.93, 2, 0.06, 5, '#070914', '#10142b');
 
-      // Stitch: respira despacio y parpadea de vez en cuando
-      const src = (typeof IMAGENES !== 'undefined' && IMAGENES.bluMira) || null;
-      actores.push((g, t) => {
-        const im = src && imagen(src);
-        if (im) {
-          const e = Math.max(2, Math.round(h * 0.26 / im.naturalHeight));
-          const sw = im.naturalWidth * e, sh = im.naturalHeight * e;
-          const x = Math.round(cx - sw / 2), y = cima - Math.round(im.naturalHeight * 0.78) * e - (Math.floor(t / 0.9) % 2);
-          g.imageSmoothingEnabled = false;
-          g.drawImage(im, x, y, sw, sh);
-          const ciclo = t % 4.6, ojo = ojoDe(im);
-          if (ojo && (ciclo < 0.14 || (Math.floor(t / 4.6) % 3 === 2 && ciclo > 0.3 && ciclo < 0.42))) {
-            g.fillStyle = ojo.piel;
-            for (const [ox, oy] of ojo.pix) g.fillRect(x + ox * e, y + oy * e, e, e);
-            g.fillStyle = '#1b4b7e';
-            for (const [ox, oy] of ojo.pix) if (oy === ojo.medio) g.fillRect(x + ox * e, y + oy * e, e, e);
-          }
-        }
-        g.drawImage(fr, 0, 0);
-      });
+      stitchMirando(cx, cima, Math.max(2, Math.round(h * 0.26 / 35)), fr);
     },
     // detrás de la carta: noche tranquila, luna, estrellas fugaces y brillitos que suben despacio
     velada(c) {
@@ -934,23 +952,58 @@ const Escena = (() => {
         g.globalAlpha = 1;
       });
     },
+    // Al ganar un fragmento: rayos que giran, más claros en el centro, con un brillo
+    // dorado que late detrás del trozo de carta
     magia(c) {
-      rect(c, 0, 0, w, h, '#1d2650');
+      rect(c, 0, 0, w, h, '#161d3d');
       const img = c.createImageData(w, h), d = img.data;
-      const cx = w / 2, cy = h * 0.4;
-      const ang = new Float32Array(w * h), dist = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; ang[i] = Math.atan2(y - cy, x - cx); dist[i] = Math.hypot(x - cx, y - cy); }
-      const A = [0x29, 0x36, 0x6f], B = [0x1d, 0x26, 0x50], Cc = [0x3b, 0x5d, 0xc9];
+      const cx = w / 2, cy = h * 0.3, R = Math.hypot(w, h) * 0.6;   // el centro, detrás del trozo de carta
+      const ang = new Float32Array(w * h), dist = new Float32Array(w * h), um = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x; ang[i] = Math.atan2(y - cy, x - cx); dist[i] = Math.hypot(x - cx, y - cy); um[i] = BAYER[(y & 3) * 4 + (x & 3)];
+      }
+      const hex = s => [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16));
+      const RAYO = ['#5b74d6', '#3b4fa8', '#2c3a80', '#222d63', '#1a2350'].map(hex);   // del centro hacia fuera
+      const HUECO = ['#3b4fa8', '#2c3a80', '#222d63', '#1a2350', '#141b40'].map(hex);
+      const ORO = hex('#ffcd75'), ORO2 = hex('#fff3b0');
+      const radioOro = colW * 0.4;
       actores.push((g, t) => {
+        const pulso = 1 + Math.sin(t * 2.2) * 0.08;
         for (let i = 0; i < w * h; i++) {
-          const rayo = Math.floor((ang[i] + t * 0.15) / (Math.PI / 10) + 100) % 2;
-          let col = rayo ? A : B;
-          if (dist[i] < 14 + Math.sin(t * 3) * 2 && BAYER[((i / w | 0) & 3) * 4 + ((i % w) & 3)] < 8) col = Cc;
+          const rayo = Math.floor((ang[i] + t * 0.12) / (Math.PI / 9) + 100) % 2;
+          const v = Math.min(3.999, dist[i] / R * 4);
+          let k = Math.floor(v);
+          if ((v - k) * 16 > um[i]) k++;
+          let col = (rayo ? RAYO : HUECO)[Math.min(4, k)];
+          // brillo dorado, solo en los rayos y cerca del centro (el trozo tapa lo más fuerte)
+          const o = 1 - dist[i] / (radioOro * pulso);
+          if (o > 0 && rayo) { if (o > 0.55 && o * 16 > um[i] + 8) col = ORO2; else if (o * 12 > um[i] + 4) col = ORO; }
           d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255;
         }
         g.putImageData(img, 0, 0);
       });
-      chispasSuben(24, ['#ffcd75', '#fff3b0', '#f4f4f4', '#73eff7'], 6);
+      chispasSuben(30, ['#ffcd75', '#fff3b0', '#f4f4f4', '#73eff7'], 7);
+    },
+    // El 19 de estrellas: cielo profundo con nebulosas, vía láctea y, abajo a la izquierda,
+    // Stitch pequeñito en su colina mirando cómo se forma
+    cosmos(c) {
+      degradado(c, ['#05060f', '#0b0d1c', '#120f2b', '#1d1640', '#29366f', '#3b3a7a'], 0, h * 0.95);
+      nebulosa(c, colX0 + colW * 0.25, h * 0.22, colW * 0.55, h * 0.2, ['#1d1640', '#33224d', '#5d275d'], 2);
+      nebulosa(c, colX0 + colW * 0.8, h * 0.5, colW * 0.5, h * 0.22, ['#14214a', '#1f3a6e', '#257179'], 5);
+      estrellas(c, Math.round(w * h / 70), h * 0.85, 26, (x, y) => y > h * 0.8);
+      fugaces(h * 0.4);
+      chispasSuben(10, ['#ff77a8', '#73eff7', '#fff3b0'], 3);
+      // la colina con Stitch, en la esquina
+      const fr = document.createElement('canvas'); fr.width = w; fr.height = h;
+      const f = fr.getContext('2d');
+      const cx = Math.round(colX0 + Math.max(14, colW * 0.13)), cima = Math.round(h * 0.9), rx = colW * 0.35;
+      for (let x = 0; x < w; x++) {
+        const dx = (x - cx) / rx, y = Math.min(Math.round(h * 0.955 + Math.sin(x * 0.08) * 1.2), Math.round(cima + dx * dx * 14));
+        rect(f, x, y, 1, h - y, '#0b0d1c');
+        px(f, x, y, '#2c3a74'); px(f, x, y + 1, '#161d3d');
+        if (rnd() < 0.4) rect(f, x, y - 1 - Math.floor(rnd() * 2), 1, 1, '#1d2650');
+      }
+      stitchMirando(cx, cima, 1, fr);
     },
   };
 

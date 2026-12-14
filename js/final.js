@@ -268,24 +268,44 @@ const LINEAS_19 = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [6, 5], [5, 7],
 
 async function constelacion() {
   const url = spriteURL('estrella');
+  // la felicitación, letra a letra (cada palabra junta, para que no se parta al cambiar de línea)
+  let k = 0;
+  const letras = txt(C.final.felicitacion).toUpperCase().split(' ').map(p =>
+    `<span class="palabra">${Array.from(p).map(l => `<span class="letra" style="--i:${k++}">${esc(l)}</span>`).join('')}</span>`).join(' ');
   const s = pantalla('constelacion', `
     <svg class="const-svg" viewBox="0 0 100 100">
-      ${LINEAS_19.map(([a, b]) => `<path class="linea" pathLength="1" d="M${PUNTOS_19[a].join(' ')}L${PUNTOS_19[b].join(' ')}"/>`).join('')}
-      ${PUNTOS_19.map(([x, y]) => `<image class="astro19" href="${url}" x="${x - 4}" y="${y - 4}" width="8" height="8" style="image-rendering:pixelated"/>`).join('')}
+      <defs><filter id="brilloLinea" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="1.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter></defs>
+      <g class="lineas" filter="url(#brilloLinea)">
+        ${LINEAS_19.map(([a, b]) => `<path class="linea" pathLength="1" d="M${PUNTOS_19[a].join(' ')}L${PUNTOS_19[b].join(' ')}"/>`).join('')}
+      </g>
+      ${PUNTOS_19.map(([x, y]) => `<circle class="onda" cx="${x}" cy="${y}" r="7"/>`).join('')}
+      ${PUNTOS_19.map(([x, y], i) => `<image class="astro19" href="${url}" x="${x - 4}" y="${y - 4}" width="8" height="8" style="image-rendering:pixelated;--d:${(i * 0.37 % 2).toFixed(2)}s"/>`).join('')}
     </svg>
-    <div class="feliz"><div class="titulo-pixel">${esc(txt(C.final.felicitacion).toUpperCase())}</div><p>${esc(txt(C.final.subtitulo))}</p></div>
+    <div class="feliz"><div class="titulo-pixel">${letras}</div><p>${esc(txt(C.final.subtitulo))}</p></div>
     <div class="barra-abajo oculto"><button class="btn azul">✉ Leer la carta</button></div>`);
   const escala = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103];
-  const astros = $$('.astro19', s);
-  await esperar(500);
+  const astros = $$('.astro19', s), ondas = $$('.onda', s), svg = $('.const-svg', s);
+  await esperar(700);
+  // se encienden una a una, cada una con un anillo de luz
   for (let i = 0; i < astros.length; i++) {
     astros[i].classList.add('encendida');
+    ondas[i].classList.add('activa');
     Sonido.nota(escala[i], 0.35);
-    await esperar(210);
+    await esperar(200);
   }
   await esperar(300);
-  $$('.linea', s).forEach((l, i) => { l.style.transitionDelay = `${i * 0.06}s`; l.classList.add('dibujada'); });
+  // se dibujan las líneas, brillando
+  Sonido.sfx('magia');
+  $$('.linea', s).forEach((l, i) => { l.style.transitionDelay = `${i * 0.07}s`; l.classList.add('dibujada'); });
   await esperar(1500);
+  // ¡el 19 completo!: destello, estallido de chispas y las estrellas se quedan titilando
+  svg.classList.add('completa');
+  const r = svg.getBoundingClientRect();
+  Efectos.estallido(r.left + r.width * 0.3, r.top + r.height * 0.5, 26, Efectos.DORADO, 1.2);
+  Efectos.estallido(r.left + r.width * 0.68, r.top + r.height * 0.4, 26, Efectos.FIESTA, 1.2);
+  await esperar(400);
   $('.feliz', s).classList.add('visible');
   Sonido.sfx('victoria');
   confeti();
