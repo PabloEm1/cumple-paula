@@ -580,7 +580,8 @@ const Escena = (() => {
       luna(c, lunaX, lunaY, Math.max(6, Math.round(colW * 0.075)));
       // las 19 estrellas: crucecitas que laten despacio, cada una a su ritmo
       const diecinueve = [];
-      while (diecinueve.length < 19) {
+      // con límite de intentos: si la ventana aún no tiene tamaño (al abrir el enlace), no cabe todo y no hay que colgarse
+      for (let intento = 0; diecinueve.length < 19 && intento < 2000; intento++) {
         const x = Math.round(colX0 + 4 + rnd() * (colW - 8)), y = Math.round(3 + rnd() * h * 0.55);
         if (Math.hypot(x - lunaX, y - lunaY) < colW * 0.14 || tapaCastillo(x, y)) continue;   // lejos de la luna y del castillo
         if (diecinueve.some(e => Math.hypot(e.x - x, e.y - y) < 9)) continue;
