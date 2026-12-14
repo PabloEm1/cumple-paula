@@ -178,6 +178,52 @@ const Escena = (() => {
     }
   }
 
+  // degradado suave en pixel art: entre cada par de colores, un tramado ordenado
+  // solo en la zona de paso (así no queda todo «granulado»)
+  function degradado(c, cols, y0, y1) {
+    const n = cols.length - 1;
+    for (let y = Math.max(0, Math.floor(y0)); y < h; y++) {
+      const f = Math.max(0, Math.min(0.9999, (y - y0) / (y1 - y0))) * n;
+      const i = Math.floor(f), paso = Math.max(0, Math.min(1, ((f - i) - 0.3) / 0.4));
+      if (paso <= 0 || paso >= 1 || i >= n) { rect(c, 0, y, w, 1, cols[Math.min(n, paso >= 1 ? i + 1 : i)]); continue; }
+      rect(c, 0, y, w, 1, cols[i]);
+      c.fillStyle = cols[i + 1];
+      for (let x = 0; x < w; x++) if (paso * 16 > BAYER[(y & 3) * 4 + (x & 3)]) c.fillRect(x, y, 1, 1);
+    }
+  }
+  // imágenes de Aseprite (img/) para pintarlas dentro de la escena; al cargar se repinta
+  const _imgs = {};
+  function imagen(src) {
+    if (!_imgs[src]) {
+      const im = new Image();
+      im.onload = () => { if (fondo) pintar(); };
+      im.src = src; _imgs[src] = im;
+    }
+    const im = _imgs[src];
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  // dónde está el ojo del sprite (los pixeles negros), para hacerlo parpadear.
+  // Si el navegador no deja leer la imagen (abierta como archivo), no parpadea y ya.
+  function ojoDe(im) {
+    if (im._ojo !== undefined) return im._ojo;
+    im._ojo = null;
+    try {
+      const k = document.createElement('canvas'); k.width = im.naturalWidth; k.height = im.naturalHeight;
+      const kc = k.getContext('2d'); kc.drawImage(im, 0, 0);
+      const d = kc.getImageData(0, 0, k.width, k.height).data, negro = [];
+      const es = (x, y, f) => { const o = (y * k.width + x) * 4; return d[o + 3] > 0 && f(d[o] + d[o + 1] + d[o + 2]); };
+      for (let y = 0; y < k.height; y++) for (let x = 0; x < k.width; x++) if (es(x, y, v => v < 60)) negro.push([x, y]);
+      if (!negro.length || negro.length > 80) return null;
+      const xs = negro.map(p => p[0]), ys = negro.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const pix = [];                                   // el ojo: lo negro y su brillo blanco
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (es(x, y, v => v < 60 || v > 700)) pix.push([x, y]);
+      const o = (Math.round((y0 + y1) / 2) * k.width + Math.max(0, x0 - 1)) * 4;   // color de alrededor del ojo
+      im._ojo = { pix, medio: Math.round((y0 + y1) / 2) + 1, piel: `rgb(${d[o]},${d[o + 1]},${d[o + 2]})` };
+    } catch (e) { /* imagen «contaminada» (file://): sin parpadeo */ }
+    return im._ojo;
+  }
+
   // ---------------------------------------------------------------
   //  Cosas animadas
   // ---------------------------------------------------------------
@@ -424,16 +470,102 @@ const Escena = (() => {
   }
 
   const ESCENAS = {
+    // Pantalla de inicio: Stitch sentado en una colina mirando el cielo,
+    // con la vía láctea, 19 estrellas que brillan más que las demás y el castillo al fondo
     noche(c) {
-      franjas(c, NOCHE, 0, h * 0.8);
-      estrellas(c, Math.round(w * h / 130), h * 0.65);
-      luna(c, colX0 + colW * 0.8, h * 0.12, Math.max(6, Math.round(colW * 0.075)));
-      relieve(c, h * 0.76, 6, 0.05, 1, '#1d2650', '#2c3a74');
-      castilloLejano(c, colX0 + colW * 0.24, h * 0.75, '#10142b', '#ffcd75');
-      relieve(c, h * 0.84, 4, 0.08, 3, '#141a33', '#1d2650');
-      for (let i = 0; i < w / 6; i++) pino(c, rnd() * w, h * 0.88 + rnd() * 3, 6 + rnd() * 6, '#0b0d1c');
-      relieve(c, h * 0.93, 2, 0.06, 5, '#0b0d1c', '#141a33');
-      fugaces(h * 0.4);
+      degradado(c, ['#070916', '#0b0d1c', '#10142b', '#161d3d', '#1d2650', '#29366f', '#3b3a7a'], 0, h * 0.82);
+      // vía láctea: una franja en diagonal, de abajo a la izquierda hacia arriba a la derecha
+      const ax = colX0 - colW * 0.1, ay = h * 0.7, bx = colX0 + colW * 1.1, by = h * 0.02;
+      const lx = bx - ax, ly = by - ay, largo = Math.hypot(lx, ly), ancho = colW * 0.24;
+      for (let y = 0; y < h * 0.78; y++) for (let x = 0; x < w; x++) {
+        const dist = Math.abs((x - ax) * ly - (y - ay) * lx) / largo;
+        const ola = Math.sin(x * 0.11 + y * 0.07) * 0.18 + Math.sin(x * 0.031 - y * 0.05) * 0.22;
+        const v = 1 - dist / (ancho * (1 + ola));
+        if (v <= 0) continue;
+        const um = BAYER[(y & 3) * 4 + (x & 3)];
+        if (v * 22 > um) px(c, x, y, v > 0.62 && v * 30 > um + 12 ? '#3e3a80' : '#2b2f6b');
+      }
+      estrellas(c, Math.round(w * h / 110), h * 0.74, 18);
+      // más polvo de estrellas dentro de la vía láctea
+      for (let i = 0; i < w * 0.9; i++) {
+        const k = rnd(), x = ax + lx * k + (rnd() - 0.5) * ancho * 1.2, y = ay + ly * k + (rnd() - 0.5) * ancho * 0.6;
+        c.globalAlpha = 0.3 + rnd() * 0.5; px(c, x, y, rnd() < 0.3 ? '#ffcd75' : '#c7dcea');
+      }
+      c.globalAlpha = 1;
+      const lunaX = colX0 + colW * 0.8, lunaY = h * 0.42;
+      luna(c, lunaX, lunaY, Math.max(6, Math.round(colW * 0.075)));
+      // las 19 estrellas: crucecitas que laten despacio, cada una a su ritmo
+      const diecinueve = [];
+      while (diecinueve.length < 19) {
+        const x = Math.round(colX0 + 4 + rnd() * (colW - 8)), y = Math.round(3 + rnd() * h * 0.55);
+        if (Math.hypot(x - lunaX, y - lunaY) < colW * 0.14) continue;      // lejos de la luna
+        if (diecinueve.some(e => Math.hypot(e.x - x, e.y - y) < 9)) continue;
+        diecinueve.push({ x, y, f: rnd() * 6, v: 0.6 + rnd() * 0.9 });
+      }
+      actores.push((g, t) => {
+        for (const e of diecinueve) {
+          const a = (Math.sin(t * e.v + e.f) + 1) / 2;
+          g.globalAlpha = 0.35 + a * 0.4; g.fillStyle = '#ffcd75';
+          g.fillRect(e.x - 1, e.y, 3, 1); g.fillRect(e.x, e.y - 1, 1, 3);
+          if (a > 0.8) { g.globalAlpha = (a - 0.8) * 4; g.fillStyle = '#fff3b0'; g.fillRect(e.x - 2, e.y, 5, 1); g.fillRect(e.x, e.y - 2, 1, 5); }
+          g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(e.x, e.y, 1, 1);
+        }
+      });
+      fugaces(h * 0.45);
+      // colinas lejanas con el castillo
+      relieve(c, h * 0.73, 7, 0.045, 1, '#1b2350', '#2c3a74');
+      castilloLejano(c, colX0 + colW * 0.8, h * 0.72, '#10142b', '#ffcd75');
+      resplandor(c, Math.round(colX0 + colW * 0.8), Math.round(h * 0.69), 12, '#ffcd75', 0.08);
+      relieve(c, h * 0.79, 4, 0.08, 3, '#131938', '#1d2650');
+      for (let i = 0; i < w / 7; i++) pino(c, rnd() * w, h * 0.8 + rnd() * 2, 5 + rnd() * 5, '#0d1129');
+      luciernagas(7, h * 0.66, h * 0.86);
+
+      // delante: la colina de Stitch (se pinta después de él, para que se siente detrás del borde)
+      const fr = document.createElement('canvas'); fr.width = w; fr.height = h;
+      const f = fr.getContext('2d');
+      const cx = Math.round(colX0 + colW * 0.42), cima = Math.round(h * 0.8), rx = colW * 0.55;
+      const suelo = x => Math.round(h * 0.875 + Math.sin(x * 0.07) * 1.5 + Math.sin(x * 0.19) * 0.8);
+      const borde = [];
+      for (let x = 0; x < w; x++) {
+        const dx = (x - cx) / rx, y = Math.min(suelo(x), Math.round(cima + dx * dx * 26));
+        borde.push(y);
+        rect(f, x, y, 1, h - y, '#0d1126');
+        px(f, x, y, x > cx ? '#36437c' : '#2c3a74');              // la luna (a la derecha) ilumina el borde
+        px(f, x, y + 1, '#1a2148');
+      }
+      // hierbitas y florecitas en el borde
+      for (let x = 1; x < w - 1; x++) {
+        if (rnd() < 0.45) { const a = 1 + Math.floor(rnd() * 3); rect(f, x, borde[x] - a, 1, a, rnd() < 0.5 ? '#2c3a74' : '#1d2650'); }
+        if (rnd() < 0.05) px(f, x, borde[x] - 1 - Math.floor(rnd() * 2), ['#ff77a8', '#ffcd75', '#73eff7', '#f4f4f4'][Math.floor(rnd() * 4)]);
+      }
+      // pinos oscuros a los lados, sin tapar a Stitch
+      for (let i = 0; i < w / 9; i++) {
+        const x = rnd() * w;
+        if (Math.abs(x - cx) < colW * 0.38) continue;
+        pino(f, x, suelo(Math.round(x)) + 3, 9 + rnd() * 9, '#070914');
+      }
+      relieve(f, h * 0.93, 2, 0.06, 5, '#070914', '#10142b');
+
+      // Stitch: respira despacio y parpadea de vez en cuando
+      const src = (typeof IMAGENES !== 'undefined' && IMAGENES.bluMira) || null;
+      actores.push((g, t) => {
+        const im = src && imagen(src);
+        if (im) {
+          const e = Math.max(2, Math.round(h * 0.26 / im.naturalHeight));
+          const sw = im.naturalWidth * e, sh = im.naturalHeight * e;
+          const x = Math.round(cx - sw / 2), y = cima - Math.round(im.naturalHeight * 0.78) * e - (Math.floor(t / 0.9) % 2);
+          g.imageSmoothingEnabled = false;
+          g.drawImage(im, x, y, sw, sh);
+          const ciclo = t % 4.6, ojo = ojoDe(im);
+          if (ojo && (ciclo < 0.14 || (Math.floor(t / 4.6) % 3 === 2 && ciclo > 0.3 && ciclo < 0.42))) {
+            g.fillStyle = ojo.piel;
+            for (const [ox, oy] of ojo.pix) g.fillRect(x + ox * e, y + oy * e, e, e);
+            g.fillStyle = '#1b4b7e';
+            for (const [ox, oy] of ojo.pix) if (oy === ojo.medio) g.fillRect(x + ox * e, y + oy * e, e, e);
+          }
+        }
+        g.drawImage(fr, 0, 0);
+      });
     },
     // detrás de la carta: noche tranquila, luna, estrellas fugaces y brillitos que suben despacio
     velada(c) {

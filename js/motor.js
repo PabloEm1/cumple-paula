@@ -126,7 +126,7 @@ function pantalla(clase, html) {
   if (viejas.length && Transicion.disponible()) { el.classList.add('entrante'); Transicion.pasar(cambiar); }
   else { cambiar(); if (Transicion.disponible()) Transicion.pasar(null); }
   $$('.btn-sonido', el).forEach(b => {
-    const pintar = () => { b.textContent = Sonido.activo() ? '🔊' : '🔇'; };
+    const pintar = () => { b.innerHTML = icono(Sonido.activo() ? 'altavoz' : 'altavozNo'); b.setAttribute('aria-label', Sonido.activo() ? 'Silenciar' : 'Activar sonido'); };
     pintar();
     b.addEventListener('click', e => { e.stopPropagation(); Sonido.iniciar(); Sonido.alternar(); pintar(); Sonido.sfx('tap'); });
   });
@@ -379,13 +379,14 @@ function crearControl(i) {
 //  Pantalla de inicio
 // ---------------------------------------------------------------------
 function pantallaInicio() {
-  const titulo = esc(txt(C.tituloJuego).toUpperCase()).replace(/\b19\b/, '<span class="num">19</span>');
+  const titulo = esc(txt(C.tituloJuego).toUpperCase())
+    .replace(/\b19\b/, `<span class="num">${icono('estrella', 'chispa')}<b>19</b>${icono('estrella', 'chispa dos')}</span>`);
+  // Stitch, la colina y el cielo están pintados en el escenario de detrás (Escena «noche»)
   const s = pantalla('inicio', `
     <button class="btn-mini btn-sonido esquina"></button>
     <div class="titulo-juego">${titulo}</div>
-    <img class="blu-grande pixelado" src="${spriteURL('bluMira')}" alt="">
-    <div class="press parpadea">TOCA PARA EMPEZAR</div>
-    <div class="pie">★ ★ ★</div>`);
+    <div class="press"><span class="parpadea">TOCA PARA EMPEZAR</span></div>
+    <div class="pie">HECHO CON ${icono('corazon', 'mini')} PARA ${esc(txt('{nombre}').toUpperCase())}</div>`);
   s.addEventListener('click', () => {
     Sonido.iniciar(); Sonido.sfx('estrella'); Sonido.musica('aventura');
     continuarTrasInicio();
