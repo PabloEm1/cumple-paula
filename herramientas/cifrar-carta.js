@@ -66,4 +66,5 @@ window.CARTA_CIFRADA = {
   fs.writeFileSync(destino, salida, 'utf8');
   console.log(`✓ Carta cifrada en ${NUM_FRAGMENTOS} fragmentos → js/carta-cifrada.js`);
   partes.forEach((p, i) => console.log(`   Fragmento ${i + 1}: ${p.length} letras — "${p.slice(0, 40).replace(/\n/g, ' ')}..."`));
+  require('./versiones')();   // para que el navegador no use la versión vieja guardada
 })().catch(e => { console.error('✗ Error:', e); process.exit(1); });

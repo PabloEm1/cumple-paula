@@ -77,4 +77,5 @@ window.FOTOS_CIFRADAS = {
 `;
   fs.writeFileSync(destino, salida, 'utf8');
   console.log(`✓ ${usadas.length} fotos cifradas (${Math.round(total / 1024)} KB) → fotos-cifradas/ y js/fotos-cifradas.js`);
+  require('./versiones')();   // para que el navegador no use la versión vieja guardada
 })().catch(e => { console.error('✗ Error:', e); process.exit(1); });
