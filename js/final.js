@@ -267,7 +267,7 @@ const LINEAS_19 = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [6, 5], [5, 7],
   [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 8], [11, 16], [16, 17], [17, 18]];
 
 async function constelacion() {
-  const url = spriteURL('estrella');
+  const url = spriteURL('estrellaGrande');
   // la felicitación, letra a letra (cada palabra junta, para que no se parta al cambiar de línea)
   let k = 0;
   const letras = txt(C.final.felicitacion).toUpperCase().split(' ').map(p =>
@@ -281,9 +281,9 @@ async function constelacion() {
         ${LINEAS_19.map(([a, b]) => `<path class="linea" pathLength="1" d="M${PUNTOS_19[a].join(' ')}L${PUNTOS_19[b].join(' ')}"/>`).join('')}
       </g>
       ${PUNTOS_19.map(([x, y]) => `<circle class="onda" cx="${x}" cy="${y}" r="7"/>`).join('')}
-      ${PUNTOS_19.map(([x, y], i) => `<image class="astro19" href="${url}" x="${x - 4}" y="${y - 4}" width="8" height="8" style="image-rendering:pixelated;--d:${(i * 0.37 % 2).toFixed(2)}s"/>`).join('')}
+      ${PUNTOS_19.map(([x, y], i) => `<image class="astro19" href="${url}" x="${x - 4.7}" y="${y - 4.5}" width="9.4" height="8.9" style="image-rendering:pixelated;--d:${(i * 0.37 % 2).toFixed(2)}s"/>`).join('')}
     </svg>
-    <div class="feliz"><div class="titulo-pixel">${letras}</div><p>${esc(txt(C.final.subtitulo))}</p></div>
+    <div class="feliz"><div class="titulo-pixel">${letras}</div></div>
     <div class="barra-abajo oculto"><button class="btn azul">✉ Leer la carta</button></div>`);
   const escala = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103];
   const astros = $$('.astro19', s), ondas = $$('.onda', s), svg = $('.const-svg', s);

@@ -434,6 +434,28 @@ const SPRITES = {
     '....kwk......',
     '.....k.......',
   ],
+  // estrella grande con brillo (la del 19 de estrellas); colores en VARIANTES.estrellaGrande
+  estrellaGrandeBase: [
+    '.........kk.........',
+    '........kABk........',
+    '........kABk........',
+    '.......kACDBk.......',
+    '.......kACDBk.......',
+    '......kACCDDBk......',
+    'kkkkkkkACCDDBkkkkkkk',
+    'kDAAAAACCCDDBCCCCCBk',
+    '.kECCCCCCCDBEEEEEBk.',
+    '..kDCCCCCCDEEEEEBk..',
+    '...kBCCCCDEDDDDBk...',
+    '....kBCDDDEEEEBk....',
+    '....kCDDDDEEEEBk....',
+    '....kCDDDDEEEEBk....',
+    '...kCDDDDBBEEEEBk...',
+    '...kCDBBBkkBBDDBk...',
+    '..kCDBBkk..kkBBDBk..',
+    '..kCBkk......kkBBk..',
+    '..kkk..........kkk..',
+  ],
   corazon: [
     '.kk...kk.',
     'kppk.kppk',
@@ -448,6 +470,7 @@ const SPRITES = {
 
 // Variantes: mismo dibujo con colores cambiados
 const VARIANTES = {
+  estrellaGrande: ['estrellaGrandeBase', { A: '#f9f5ac', B: '#e88800', C: '#fdd540', D: '#ffb214', E: '#f8c701' }],
   mostaza: ['ketchup', { r: '#feae34', d: '#c26a12' }],
   heinzDorado: ['heinz', { r: '#ffcd75', h: '#fff3b0', d: '#e08a1e', D: '#a85a12', o: '#fff3b0' }],
   tomateDorado: ['tomate', { r: '#ffcd75', g: '#ffe9a8' }],
