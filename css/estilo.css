@@ -83,7 +83,7 @@ img { -webkit-user-drag: none; }
 }
 .hud-titulo { flex: 1; text-align: center; color: var(--amarillo); font-size: 8px; line-height: 1.5; }
 .hud-estrellas { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-.hud-estrellas img { width: 18px; height: 18px; }
+.hud-estrellas img { width: 20px; height: auto; }
 .hud-estrellas.pop { animation: pop .3s steps(3); }
 @keyframes pop { 50% { transform: scale(1.35); } }
 
@@ -124,7 +124,7 @@ img { -webkit-user-drag: none; }
 .burbuja img { width: auto; height: 40px; flex: none; }
 @keyframes burb { from { transform: translateX(-50%) scale(.6); } }
 
-.estrella-vuela { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 60; }
+.estrella-vuela { position: absolute; left: 0; top: 0; width: 28px; height: auto; z-index: 60; }
 
 /* ---------- opciones de preguntas ---------- */
 .opciones { display: grid; gap: 10px; width: 100%; max-width: 380px; }
@@ -161,8 +161,8 @@ img { -webkit-user-drag: none; }
   font-weight: normal; font-size: 54px; line-height: 1.15; color: var(--cian);
   text-shadow: 0 4px 0 var(--celeste), 4px 4px 0 var(--azul), 4px 8px 0 var(--azul), 8px 8px 0 var(--negro), 8px 12px 0 var(--negro);
 }
-.titulo-juego .chispa { width: 26px; height: auto; filter: drop-shadow(2px 2px 0 var(--negro)); animation: chispa 1.6s infinite steps(2); }
-.titulo-juego .chispa.dos { animation-delay: -.8s; width: 20px; }
+.titulo-juego .chispa { width: 32px; height: auto; filter: drop-shadow(2px 2px 0 var(--negro)); animation: chispa 1.6s infinite steps(2); }
+.titulo-juego .chispa.dos { animation-delay: -.8s; width: 24px; }
 @keyframes chispa { 50% { transform: scale(.7) rotate(20deg); opacity: .6; } }
 @keyframes flotar { 50% { transform: translateY(-6px); } }
 .press {

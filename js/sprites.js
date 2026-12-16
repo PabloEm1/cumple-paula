@@ -51,19 +51,6 @@ const SPRITES = {
     '....kbbbbbbk....',
     '....kbk..kbk....',
   ],
-  estrella: [
-    '.....k.....',
-    '....kyk....',
-    '....kyk....',
-    'kkkkyyykkkk',
-    '.kyywyyyyk.',
-    '..kyyyyyk..',
-    '..kyyyyyk..',
-    '.kyyykyyyk.',
-    '.kyyk.kyyk.',
-    'kyk.....kyk',
-    'kk.......kk',
-  ],
   ketchup: [
     '..kkkk..',
     '..kwwk..',
@@ -434,7 +421,7 @@ const SPRITES = {
     '....kwk......',
     '.....k.......',
   ],
-  // estrella grande con brillo (la del 19 de estrellas); colores en VARIANTES.estrellaGrande
+  // la estrella (con brillo arriba a la izquierda); sus colores están en VARIANTES.estrella
   estrellaGrandeBase: [
     '.........kk.........',
     '........kABk........',
@@ -470,6 +457,8 @@ const SPRITES = {
 
 // Variantes: mismo dibujo con colores cambiados
 const VARIANTES = {
+  // la estrella del juego (contador, mapa, Memoria, inicio, árbol de Navidad y el 19)
+  estrella: ['estrellaGrandeBase', { A: '#f9f5ac', B: '#e88800', C: '#fdd540', D: '#ffb214', E: '#f8c701' }],
   estrellaGrande: ['estrellaGrandeBase', { A: '#f9f5ac', B: '#e88800', C: '#fdd540', D: '#ffb214', E: '#f8c701' }],
   mostaza: ['ketchup', { r: '#feae34', d: '#c26a12' }],
   heinzDorado: ['heinz', { r: '#ffcd75', h: '#fff3b0', d: '#e08a1e', D: '#a85a12', o: '#fff3b0' }],

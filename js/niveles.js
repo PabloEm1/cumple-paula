@@ -657,7 +657,7 @@ async function nivelPuzzle(ctl, cont) {
 // ---------------------------------------------------------------------
 const ARBOL = {
   W: 80, H: 100, CX: 40,
-  PUNTA: [40, 7],                                            // donde va la estrella
+  PUNTA: [40, 9],                                            // donde va la estrella (su centro)
   PISOS: [[57, 83, 10, 35], [40, 66, 7, 28], [24, 49, 4, 20], [11, 33, 0, 13]], // [arriba, abajo, medio ancho arriba, medio ancho abajo]
   SUELO: [6, 74, 87, 95],                                    // zona de los regalos: x0, x1, y0, y1
 };
@@ -757,7 +757,9 @@ function pintarArbol(g, adornos, luces, t, ox = 0, oy = 0, arrastrado = null) {
   }
   const dibujar = a => {
     const sp = sprite(a[0]);
-    g.drawImage(sp, Math.round(ox + a[1] - sp.width / 2), Math.round(oy + a[2] - sp.height / 2));
+    // la estrella siempre en la punta (aunque se guardara en otra posición con la estrella antigua)
+    const [x, y] = a[0] === 'estrella' ? ARBOL.PUNTA : [a[1], a[2]];
+    g.drawImage(sp, Math.round(ox + x - sp.width / 2), Math.round(oy + y - sp.height / 2));
   };
   const enRama = adornos.filter(a => a !== arrastrado && tipoAdorno(a[0]) === 'rama');
   const suelo = adornos.filter(a => a !== arrastrado && tipoAdorno(a[0]) === 'suelo').sort((a, b) => a[2] - b[2]);
@@ -768,9 +770,9 @@ function pintarArbol(g, adornos, luces, t, ox = 0, oy = 0, arrastrado = null) {
     dibujar(est);
     const b = (Math.sin(t * 3) + 1) / 2;                    // la estrella brilla
     g.globalAlpha = 0.25 + b * 0.5; g.fillStyle = '#fff3b0';
-    g.fillRect(ox + x, oy + y - 8 - Math.round(b * 2), 1, 2 + Math.round(b * 2));
-    g.fillRect(ox + x - 8 - Math.round(b * 2), oy + y, 2 + Math.round(b * 2), 1);
-    g.fillRect(ox + x + 7, oy + y, 2 + Math.round(b * 2), 1);
+    g.fillRect(ox + x, oy + y - 11 - Math.round(b * 2), 1, 2 + Math.round(b * 2));
+    g.fillRect(ox + x - 12 - Math.round(b * 2), oy + y - 1, 2 + Math.round(b * 2), 1);
+    g.fillRect(ox + x + 11, oy + y - 1, 2 + Math.round(b * 2), 1);
     g.globalAlpha = 1;
   }
   suelo.forEach(dibujar);
