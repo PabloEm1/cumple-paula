@@ -221,13 +221,18 @@ async function nivelKetchup(ctl, cont) {
     const rnd = azarFijo(1712);
     const horizonte = Math.round(h * 0.7);
 
-    // cielo en franjas, con un poco de tramado entre ellas
+    const um = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+    const px = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+
+    // cielo: degradado suave con tramado ordenado (sin franjas)
     const cielo = ['#1a1c2c', '#33224d', '#5d275d', '#86305a', '#b13e53', '#d65a4f', '#ef7d57', '#f7a35c', '#ffcd75'];
-    const alto = horizonte / cielo.length;
-    cielo.forEach((col, i) => {
-      g.fillStyle = col; g.fillRect(0, Math.floor(i * alto), w, Math.ceil(alto) + 1);
-      if (i > 0) { g.fillStyle = cielo[i - 1]; for (let x = i % 2; x < w; x += 2) g.fillRect(x, Math.floor(i * alto), 1, 1); }
-    });
+    const nC = cielo.length - 1;
+    for (let y = 0; y < h; y++) {
+      const f = Math.min(0.9999, y / horizonte) * nC, i = Math.floor(f);
+      const paso = y >= horizonte ? 1 : f - i;                 // tramado en toda la franja: paso continuo
+      g.fillStyle = cielo[paso >= 1 && y >= horizonte ? nC : i]; g.fillRect(0, y, w, 1);
+      if (paso > 0 && paso < 1) { g.fillStyle = cielo[i + 1]; for (let x = 0; x < w; x++) if (paso * 16 > um(x, y)) g.fillRect(x, y, 1, 1); }
+    }
     // estrellitas arriba
     for (let i = 0; i < w * 0.25; i++) {
       g.fillStyle = rnd() < 0.3 ? '#ffcd75' : '#f4f4f4';
@@ -235,8 +240,13 @@ async function nivelKetchup(ctl, cont) {
       g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * horizonte * 0.3), 1, 1);
     }
     g.globalAlpha = 1;
-    // sol retro con rayas
+    // sol retro con rayas y un resplandor suave alrededor
     const sx = Math.round(w * 0.7), sy = Math.round(horizonte - h * 0.02), sr = Math.round(w * 0.17);
+    for (let y = -sr * 2; y <= 0; y++) for (let x = -sr * 2; x <= sr * 2; x++) {
+      const d = Math.sqrt(x * x + y * y);
+      if (d <= sr || d > sr * 1.45) continue;
+      if ((1 - (d - sr) / (sr * 0.45)) * 9 > um(sx + x, sy + y) + 3) px(sx + x, sy + y, '#ffe9a8');
+    }
     for (let y = -sr; y <= sr; y++) for (let x = -sr; x <= sr; x++) {
       const d = x * x + y * y;
       if (d > sr * sr) continue;
@@ -244,30 +254,101 @@ async function nivelKetchup(ctl, cont) {
       g.fillStyle = d > (sr - 1.5) ** 2 ? '#ffcd75' : (y < -sr * 0.4 ? '#fff3b0' : '#ffe9a8');
       g.fillRect(sx + x, sy + y, 1, 1);
     }
-    // colinas: lejanas, medias y cercanas
-    function colina(base, amp, frec, fase, col, borde) {
+    // colinas: muy lejanas, lejanas, medias y la cercana (donde juega)
+    function colina(base, amp, frec, fase, col, borde, sombra) {
+      const ys = [];
       for (let x = 0; x < w; x++) {
         const y = Math.round(base - amp * (Math.sin(x * frec + fase) * 0.6 + Math.sin(x * frec * 2.3 + fase * 2) * 0.4));
+        ys.push(y);
         g.fillStyle = col; g.fillRect(x, y, 1, h - y);
         if (borde) { g.fillStyle = borde; g.fillRect(x, y, 1, 1); }
+        if (sombra) { g.fillStyle = sombra; for (let k = 2; k < 6; k++) if ((6 - k) * 3 > um(x, y + k)) g.fillRect(x, y + k, 1, 1); }
+      }
+      return ys;
+    }
+    colina(horizonte - 9, 7, 0.035, 5, '#86305a', '#b13e53');
+    colina(horizonte - 4, 5, 0.06, 1, '#5d275d', '#86305a');
+    const media = colina(horizonte + 3, 4, 0.09, 4, '#257179', '#38b764', '#2c8a7a');
+    // un granero rojo pequeñito en la colina del medio
+    {
+      const gx = Math.round(w * 0.38), gy = media[gx] + 1;
+      g.fillStyle = '#a22633'; g.fillRect(gx - 4, gy - 6, 9, 6);
+      g.fillStyle = '#6e1423'; for (let k = 0; k < 4; k++) g.fillRect(gx - 5 + k, gy - 7 - k, 11 - k * 2, 1);
+      g.fillStyle = '#f4f4f4'; g.fillRect(gx - 1, gy - 4, 3, 4); px(gx, gy - 5, '#f4f4f4');
+      g.fillStyle = '#a22633'; px(gx, gy - 3, '#a22633'); px(gx, gy - 1, '#a22633');
+      px(gx - 3, gy - 5, '#ffcd75'); px(gx + 3, gy - 5, '#ffcd75');
+    }
+    const cerca = horizonte + 9;
+    const suelo = h - Math.max(4, Math.round(h * 0.07));
+    const verde = colina(cerca, 3, 0.05, 2, '#2f9e55', '#a7f070');
+    // la pradera: de un verde algo más oscuro al fondo a uno más claro delante, con motitas
+    for (let x = 0; x < w; x++) for (let y = verde[x] + 1; y < suelo; y++) {
+      const f = (y - verde[x]) / (suelo - verde[x]);
+      if (f * 20 > um(x, y) + 4) px(x, y, '#38b764');
+      const r = rnd();
+      if (r < 0.05) px(x, y, '#2a8a4a'); else if (r < 0.075) px(x, y, '#5cd17a');
+    }
+    // matitas de hierba (más grandes cuanto más cerca)
+    for (let i = 0; i < w * 1.6; i++) {
+      const x = Math.floor(rnd() * w), y = Math.floor(cerca + 3 + rnd() * (suelo - cerca - 3));
+      const alto = (y - cerca) / (suelo - cerca) > 0.5 ? 2 : 1;
+      px(x, y, '#1e7a3c');
+      g.fillStyle = '#5cd17a'; g.fillRect(x - 1, y - alto, 1, alto); g.fillRect(x + 1, y - alto, 1, alto);
+      if (alto > 1) px(x, y - 2, '#a7f070');
+    }
+    // florecitas
+    const petalos = ['#f4f4f4', '#ff77a8', '#ffcd75', '#73eff7'];
+    for (let i = 0; i < w / 5; i++) {
+      const x = Math.floor(2 + rnd() * (w - 4)), y = Math.floor(cerca + 4 + rnd() * (suelo - cerca - 6));
+      const c = petalos[Math.floor(rnd() * petalos.length)];
+      if ((y - cerca) / (suelo - cerca) > 0.45) { px(x - 1, y, c); px(x + 1, y, c); px(x, y - 1, c); px(x, y + 1, c); px(x, y, '#ffcd75'); }
+      else px(x, y, c);
+    }
+    // tomateras: una fila pequeña al fondo y otra grande delante, con su palo y muchos tomates
+    function tomatera(x, y, grande) {
+      if (grande) {
+        g.fillStyle = '#7a4419'; g.fillRect(x, y - 9, 1, 10);                 // el palo
+        g.fillStyle = '#1e7a3c'; g.fillRect(x - 3, y - 6, 7, 6); g.fillRect(x - 2, y - 8, 5, 2); g.fillRect(x - 4, y - 3, 9, 3);
+        g.fillStyle = '#38b764'; g.fillRect(x - 2, y - 7, 2, 1); g.fillRect(x + 1, y - 5, 2, 1); g.fillRect(x - 3, y - 2, 2, 1);
+        g.fillStyle = '#a7f070'; px(x - 2, y - 8, '#a7f070'); px(x + 2, y - 6, '#a7f070');
+        const sitios = [[-2, -5], [1, -3], [-3, -1], [2, -7], [3, -1], [-1, -2]];
+        for (const [dx, dy] of sitios) {
+          if (rnd() < 0.18) continue;
+          const maduro = rnd() < 0.82;
+          g.fillStyle = maduro ? '#e43b44' : '#a7f070'; g.fillRect(x + dx, y + dy, 2, 2);
+          px(x + dx, y + dy, maduro ? '#ff7b7b' : '#f2ffb0');
+          if (maduro) px(x + dx + 1, y + dy + 1, '#a22633');
+        }
+      } else {
+        g.fillStyle = '#1e7a3c'; g.fillRect(x - 2, y - 1, 5, 3); g.fillRect(x - 1, y - 2, 3, 1);
+        g.fillStyle = '#e43b44'; px(x - 1, y - 1, '#e43b44'); px(x + 1, y, '#e43b44');
+        if (rnd() < 0.6) px(x + 2, y - 1, '#e43b44');
       }
     }
-    colina(horizonte - 4, 5, 0.06, 1, '#5d275d', '#86305a');
-    colina(horizonte + 3, 4, 0.09, 4, '#257179', '#38b764');
-    const cerca = horizonte + 9;
-    colina(cerca, 3, 0.05, 2, '#38b764', '#a7f070');
-    // matas de tomates en la colina cercana
-    for (let i = 0; i < Math.max(4, w / 18); i++) {
-      const x = Math.floor(4 + rnd() * (w - 8)), y = cerca + 4 + Math.floor(rnd() * 5);
-      g.fillStyle = '#1e7a3c'; g.fillRect(x - 2, y - 1, 5, 3); g.fillRect(x - 1, y - 2, 3, 1);
-      g.fillStyle = '#e43b44'; g.fillRect(x - 1, y - 1, 1, 1); g.fillRect(x + 1, y, 1, 1);
-      if (rnd() < 0.5) g.fillRect(x + 2, y - 1, 1, 1);
+    const fondoN = Math.max(6, Math.round(w / 11));
+    for (let i = 0; i < fondoN; i++) tomatera(Math.round((i + 0.3 + rnd() * 0.4) * w / fondoN), cerca + 5 + Math.floor(rnd() * 3), false);
+    const delanteN = Math.max(4, Math.round(w / 20));
+    for (let i = 0; i < delanteN; i++) {
+      const x = Math.round((i + 0.25 + rnd() * 0.5) * w / delanteN);
+      tomatera(x, Math.round(cerca + (suelo - cerca) * (0.55 + rnd() * 0.25)), true);
     }
-    // suelo
-    const suelo = h - Math.max(4, Math.round(h * 0.07));
+    // tomates sueltos por el suelo de la pradera
+    for (let i = 0; i < w / 14; i++) {
+      const x = Math.floor(2 + rnd() * (w - 4)), y = Math.floor(suelo - 2 - rnd() * 4);
+      g.fillStyle = '#e43b44'; g.fillRect(x, y, 2, 2); px(x, y, '#ff7b7b'); px(x + 1, y - 1, '#1e7a3c');
+    }
+    // suelo de tierra con capas, piedritas y el borde de hierba que cuelga
     g.fillStyle = '#5c3a1e'; g.fillRect(0, suelo, w, h - suelo);
+    for (let x = 0; x < w; x++) for (let y = suelo + 1; y < h; y++) {
+      if ((y - suelo) / (h - suelo) * 14 > um(x, y) + 6) px(x, y, '#3d2714');
+    }
     g.fillStyle = '#7a4419'; for (let x = 0; x < w; x += 3) g.fillRect(x + (x % 2), suelo + 2 + (x % 3), 1, 1);
+    for (let i = 0; i < w / 10; i++) {
+      const x = Math.floor(rnd() * w), y = suelo + 2 + Math.floor(rnd() * (h - suelo - 3));
+      g.fillStyle = '#566c86'; g.fillRect(x, y, 2, 1); px(x, y, '#94b0c2');
+    }
     g.fillStyle = '#38b764'; g.fillRect(0, suelo, w, 1);
+    for (let x = 0; x < w; x++) if (rnd() < 0.35) px(x, suelo + 1, '#2a8a4a');
     g.fillStyle = '#a7f070'; for (let x = 0; x < w; x += 4) g.fillRect(x + Math.floor(rnd() * 3), suelo - 1, 1, 1);
 
     // escalar a tamaño real sin suavizar
