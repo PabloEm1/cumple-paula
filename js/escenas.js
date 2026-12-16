@@ -377,6 +377,139 @@ const Escena = (() => {
       px(c, x + i, y, borde);
     }
   }
+  // la torre de la fotógrafa: piedra iluminada por la luna (a la izquierda),
+  // balcón con fotos colgadas, cuarto con una ventana redonda como un objetivo
+  // y, de vez en cuando, ¡un flash!
+  const TORRE = {
+    muro: '#2e2050', luz: '#4b3878', sombra: '#1d1438', junta: '#211638', piedra: '#382863',
+    tejado: '#7a2f6b', tejadoLuz: '#b04a86', tejadoSombra: '#4a1d48', hueco: '#100a20',
+  };
+  function dibujarTorre(c, tx, base, cuarto) {
+    const T = TORRE;
+    colinaCastillo(c, tx, base, '#1a1030', '#2a1846');
+    // cuerpo: un poco más ancho abajo, con hileras de piedra
+    const arriba = cuarto + 3, alto = base - arriba;
+    const mitad = y => 6 + (y - arriba > alto * 0.45 ? 1 : 0);
+    const muro = (y0, y1, m0) => {
+      for (let y = y0; y < y1; y++) {
+        const m = m0(y), fila = Math.floor((y - y0) / 3), enFila = (y - y0) % 3;
+        for (let x = tx - m; x <= tx + m; x++) {
+          const k = x - tx + 20 + (fila % 2) * 2;
+          let col = T.muro;
+          if (enFila === 0 || k % 5 === 0) col = T.junta;
+          else if (((fila * 31 + Math.floor(k / 5)) * 2654435761 >>> 0) % 5 === 0) col = T.piedra;
+          if (x === tx - m) col = col === T.junta ? T.piedra : T.luz;
+          else if (x === tx - m + 1 && col !== T.junta && (x + y) % 2 === 0) col = T.luz;
+          else if (x >= tx + m - 1) col = T.sombra;
+          else if (x === tx + m - 2 && (x + y) % 2 === 0) col = T.sombra;
+          px(c, x, y, col);
+        }
+      }
+    };
+    muro(arriba, base, mitad);
+    // cornisa donde la torre se ensancha
+    const paso = arriba + Math.floor(alto * 0.45) + 1;
+    rect(c, tx - 8, paso, 17, 1, T.luz); rect(c, tx - 8, paso + 1, 17, 1, T.junta); px(c, tx + 8, paso, T.sombra);
+    // enredadera subiendo por la izquierda
+    for (let k = 0; k < 16; k++) {
+      const y = base - 2 - k * 1.6, x = tx - mitad(y) + Math.round(Math.sin(k * 1.3) * 1.2) + 1;
+      px(c, x, y, k % 3 ? '#257179' : '#38b764');
+      if (k % 4 === 1) px(c, x + 1, y + 1, '#257179');
+    }
+    // zócalo, escalón y puerta en arco con luz cálida
+    rect(c, tx - 9, base - 3, 19, 3, T.muro); rect(c, tx - 9, base - 3, 19, 1, T.luz); rect(c, tx + 8, base - 2, 2, 2, T.sombra);
+    rect(c, tx - 2, base - 9, 5, 9, T.hueco); rect(c, tx - 1, base - 10, 3, 1, T.hueco);
+    rect(c, tx - 1, base - 6, 3, 6, '#a8503c'); rect(c, tx - 1, base - 8, 3, 2, '#7a3a3a'); px(c, tx, base - 4, '#ef7d57');
+    px(c, tx - 3, base - 9, T.luz); px(c, tx - 3, base - 8, T.luz); px(c, tx + 3, base - 9, T.sombra);
+    c.globalAlpha = 0.5; rect(c, tx - 2, base, 5, 1, '#ffcd75'); c.globalAlpha = 0.25; rect(c, tx - 3, base + 1, 7, 1, '#ffcd75'); c.globalAlpha = 1;
+    // ventanas en arco, en espiral como la escalera de dentro
+    const ventanas = [];
+    for (const [vx, f] of [[-3, 0.18], [1, 0.42], [-2, 0.66]]) {
+      const x = tx + vx, y = Math.round(arriba + alto * f);
+      if (y + 5 > base - 10) continue;
+      rect(c, x, y, 3, 4, '#ffcd75'); rect(c, x + 2, y + 1, 1, 3, '#e8a04a');
+      px(c, x, y, T.junta); px(c, x + 2, y, T.junta);
+      rect(c, x, y + 4, 3, 1, T.luz);
+      ventanas.push([x, y, 3, 4]);
+    }
+    // cuarto de la fotógrafa, encima del balcón
+    const cTop = cuarto - 13;
+    muro(cTop, cuarto, () => 6);
+    // ventana redonda como un objetivo de cámara
+    const ox = tx, oy = cuarto - 6;
+    for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) {
+      const d = Math.hypot(i, j);
+      const col = d <= 1.5 ? '#41a6f6' : d <= 2.6 ? '#3b5dc9' : d <= 3.6 ? '#1a1c2c' : d <= 4.6 ? (i + j < 0 ? '#94b0c2' : '#566c86') : null;
+      if (col) px(c, ox + i, oy + j, col);
+    }
+    px(c, ox - 1, oy - 1, '#f4f4f4'); px(c, ox + 1, oy + 1, '#73eff7');
+    // balcón: repisa con ménsulas y barandilla
+    rect(c, tx - 9, cuarto, 19, 2, T.muro); rect(c, tx - 9, cuarto, 19, 1, T.luz); rect(c, tx + 9, cuarto + 1, 1, 1, T.sombra);
+    for (let x = tx - 8; x <= tx + 8; x += 3) { rect(c, x, cuarto + 2, 2, 1, T.muro); px(c, x, cuarto + 3, T.muro); px(c, x + 1, cuarto + 2, T.sombra); }
+    rect(c, tx - 9, cuarto - 4, 19, 1, '#5a3a5a');
+    for (let x = tx - 9; x <= tx + 9; x += 2) rect(c, x, cuarto - 3, 1, 3, '#3d2440');
+    // tejado cónico con tejas, alero y remate dorado
+    const tAbajo = cTop - 1, tAlto = 18, tMitad = 9;
+    for (let k = 0; k < tAlto; k++) {
+      const m = Math.round(tMitad * Math.pow(1 - k / tAlto, 0.9));
+      const y = tAbajo - k, teja = k % 3 === 0;
+      for (let i = -m; i <= m; i++) {
+        let col = i > m * 0.25 ? T.tejadoSombra : T.tejado;
+        if (i <= -m + 1 && m > 1) col = T.tejadoLuz;
+        if (teja && col === T.tejado && (i + k) % 2 === 0) col = T.tejadoSombra;
+        px(c, tx + i, y, col);
+      }
+    }
+    rect(c, tx - tMitad - 1, tAbajo + 1, tMitad * 2 + 3, 1, T.tejadoSombra);
+    px(c, tx - tMitad - 1, tAbajo + 1, T.tejado);
+    const tope = tAbajo - tAlto;
+    px(c, tx, tope, '#ffcd75'); px(c, tx, tope - 1, '#ffcd75');
+    rect(c, tx, tope - 7, 1, 6, '#94b0c2');
+    // cuerda con fotos colgando bajo el balcón
+    const fotos = [];
+    for (let i = -8; i <= 8; i++) {
+      const y = cuarto + 4 + Math.round(2.2 * (1 - (i / 8) ** 2));
+      px(c, tx + i, y, '#8b6a8b');
+      if (i === -5 || i === 0 || i === 5) fotos.push([tx + i, y + 1]);
+    }
+    const colFoto = ['#73eff7', '#ff77a8', '#ffcd75'];
+    // animación: bandera, ventanas que se apagan, fotos que se mecen y el flash
+    const ondas = [['xxxx', 'xxx.'], ['xxx.', '.xxxx']];
+    const apagadas = new Set();
+    let espera = 2, flash = 0, proximo = 3 + Math.random() * 3;
+    actores.push((g, t, dt) => {
+      ondas[Math.floor(t * 2.5) % 2].forEach((fila, j) => [...fila].forEach((ch, i) => {
+        if (ch === 'x') { g.fillStyle = j === 0 && i < 2 ? '#ff77a8' : '#b13e8a'; g.fillRect(tx + 1 + i, tope - 7 + j, 1, 1); }
+      }));
+      espera -= dt;
+      if (espera <= 0) {
+        espera = 1.5 + Math.random() * 2.5;
+        const k = Math.floor(Math.random() * ventanas.length);
+        if (apagadas.has(k)) apagadas.delete(k); else if (apagadas.size < 1) apagadas.add(k);
+      }
+      g.fillStyle = T.hueco;
+      for (const k of apagadas) { const [vx, vy, an, al] = ventanas[k]; g.fillRect(vx, vy, an, al); }
+      fotos.forEach(([fx, fy], n) => {
+        const dx = Math.sin(t * 1.6 + n * 2) > 0.6 ? 1 : 0;
+        g.fillStyle = '#f4f4f4'; g.fillRect(fx - 1 + dx, fy, 3, 4);
+        g.fillStyle = colFoto[n]; g.fillRect(fx + dx, fy + 1, 1, 2);
+      });
+      proximo -= dt;
+      if (proximo <= 0) { flash = 0.35; proximo = 4 + Math.random() * 5; }
+      if (flash > 0) {
+        flash -= dt;
+        const f = Math.max(0, flash / 0.35);
+        g.fillStyle = '#ffffff';
+        g.globalAlpha = 0.9 * f;
+        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.hypot(i, j) <= 3.6) g.fillRect(ox + i, oy + j, 1, 1);
+        for (const [r, a] of [[9, 0.28], [16, 0.13], [26, 0.06]]) {
+          g.globalAlpha = a * f;
+          g.beginPath(); g.arc(ox + 0.5, oy + 0.5, r, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+    });
+  }
   function castilloCuento(c, x, base) {
     x = Math.round(x); base = Math.round(base);
     const B = base;
@@ -793,23 +926,15 @@ const Escena = (() => {
       luciernagas(16, h * 0.3, h * 0.97);
     },
     torre(c) {
+      const tx = Math.round(Math.min(colX0 + colW * 0.88, w - 9)), base = Math.round(h * 0.84);   // pegada a la derecha en móviles estrechos
+      const cuarto = Math.round(h * 0.36);                  // altura del balcón
+      const fuera = (x, y) => x > tx - 14 && x < tx + 14 && y > cuarto - 40;
       franjas(c, ['#140b26', '#1d1035', '#2a1846', '#3d1f5c', '#55265f', '#6e2c62'], 0, h * 0.8);
-      estrellas(c, Math.round(w * h / 100), h * 0.6);
+      estrellas(c, Math.round(w * h / 100), h * 0.6, 14, fuera);
       luna(c, colX0 + colW * 0.2, h * 0.15, Math.max(7, Math.round(colW * 0.1)));
       relieve(c, h * 0.8, 4, 0.05, 2, '#2a1846', '#3d1f5c');
-      // la torre de la fotógrafa
-      const tx = Math.round(colX0 + colW * 0.86), base = Math.round(h * 0.86), alto = Math.round(h * 0.52), tw = 14;
-      rect(c, tx - tw / 2, base - alto, tw, alto, '#1a1030');
-      for (let y = base - alto; y < base; y += 4) for (let x = tx - tw / 2 + ((y / 4) % 2) * 3; x < tx + tw / 2; x += 6) rect(c, x, y, 3, 1, '#241540');
-      rect(c, tx - tw / 2 - 2, base - alto - 2, tw + 4, 3, '#1a1030');
-      for (let k = 0; k < 14; k++) rect(c, tx - tw / 2 - 1 + Math.round(k / 2), base - alto - 3 - k, tw + 2 - Math.round(k / 2) * 2, 1, '#2a1846');
-      rect(c, tx, base - alto - 20, 1, 4, '#2a1846'); rect(c, tx + 1, base - alto - 20, 4, 2, '#ff77a8');
-      for (const [vx, vy] of [[0, 0.15], [-3, 0.4], [3, 0.4], [0, 0.65]]) {
-        const x = tx + vx - 1, y = base - alto + Math.round(alto * vy);
-        rect(c, x, y, 3, 4, '#ffcd75'); rect(c, x + 1, y, 1, 4, '#1a1030'); rect(c, x, y + 2, 3, 1, '#1a1030');
-        resplandor(c, x + 1, y + 2, 7, '#ffcd75', 0.12);
-      }
-      relieve(c, h * 0.88, 3, 0.07, 4, '#1a1030', '#2a1846');
+      dibujarTorre(c, tx, base, cuarto);
+      relieve(c, h * 0.9, 3, 0.07, 4, '#1a1030', '#2a1846');
       murcielagos(3);
       chispasSuben(10, ['#ff77a8', '#ffcd75', '#73eff7'], 3);
     },
