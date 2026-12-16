@@ -496,8 +496,9 @@ img { -webkit-user-drag: none; }
 .pegatina { width: 64px; height: auto; transform: rotate(8deg); filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 0 #00000044); }
 .carta-botones { display: flex; justify-content: center; padding: 24px 0 18px; }
 
-.constelacion { align-items: center; justify-content: center; text-align: center; }
-.const-svg { width: min(90vw, 380px); height: auto; overflow: visible; }
+/* abajo se deja libre el sitio de Stitch, sentado en su colina (ver «cosmos» en js/escenas.js) */
+.constelacion { align-items: center; justify-content: center; text-align: center; padding-bottom: calc(5dvh + 196px); }
+.const-svg { width: min(90vw, 380px, 100dvh - 5dvh - 330px); height: auto; overflow: visible; }
 .astro19 { opacity: .12; transform-box: fill-box; transform-origin: center; transition: opacity .2s; }
 .astro19.encendida { opacity: 1; animation: popAstro .5s; }
 @keyframes popAstro { 0% { transform: scale(.2); } 40% { transform: scale(2.1) rotate(25deg); } }

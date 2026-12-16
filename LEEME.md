@@ -15,7 +15,7 @@ Juego web para el cumpleaños de Paula (17 de diciembre). Se abre con un link en
 - `exportar-sprites.bat` convierte cada `.aseprite` de `Sprites/` en `img/<nombre>.png`, recortado al dibujo.
 - Qué dibujo sale dónde se elige en `js/sprites.js`, en `IMAGENES`:
   - `blu` → `img/stitch01.png`: diálogos, globitos y mapa.
-  - `bluMira` → `img/stitch02.png`: pantalla de inicio.
+  - `bluMira` → `img/stitch03.png`: pantalla de inicio y el 19 de estrellas del final.
 - La carpeta `img/` **sí** se sube a GitHub.
 
 El resto de archivos no hace falta tocarlo.

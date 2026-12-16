@@ -215,7 +215,7 @@ const Escena = (() => {
     return im._ojo;
   }
 
-  // Stitch (el dibujo de Aseprite «bluMira») asomado detrás de una colina, mirando arriba:
+  // Stitch (el dibujo de Aseprite «bluMira») sentado en lo alto de una colina, mirando las estrellas:
   // respira despacio y parpadea. «frente» es la colina, que se pinta encima de él.
   function stitchMirando(cx, cima, escala, frente) {
     const src = (typeof IMAGENES !== 'undefined' && IMAGENES.bluMira) || null;
@@ -223,7 +223,7 @@ const Escena = (() => {
       const im = src && imagen(src);
       if (im) {
         const e = escala, sw = im.naturalWidth * e, sh = im.naturalHeight * e;
-        const x = Math.round(cx - sw / 2), y = Math.round(cima) - Math.round(im.naturalHeight * 0.78) * e - (Math.floor(t / 0.9) % 2);
+        const x = Math.round(cx - sw / 2), y = Math.round(cima) - Math.round(im.naturalHeight * 0.95) * e - (Math.floor(t / 0.9) % 2);
         g.imageSmoothingEnabled = false;
         g.drawImage(im, x, y, sw, sh);
         const ciclo = t % 4.6, ojo = ojoDe(im);
@@ -764,7 +764,7 @@ const Escena = (() => {
       }
       relieve(f, h * 0.93, 2, 0.06, 5, '#070914', '#10142b');
 
-      stitchMirando(cx, cima, Math.max(2, Math.round(h * 0.26 / 35)), fr);
+      stitchMirando(cx, cima, Math.max(1, Math.round(h * 0.26 / 67)), fr);
     },
     // detrás de la carta: noche tranquila, luna, estrellas fugaces y brillitos que suben despacio
     velada(c) {
@@ -1111,7 +1111,7 @@ const Escena = (() => {
       chispasSuben(30, ['#ffcd75', '#fff3b0', '#f4f4f4', '#73eff7'], 7);
     },
     // El 19 de estrellas: cielo profundo con nebulosas, vía láctea y, abajo a la izquierda,
-    // Stitch pequeñito en su colina mirando cómo se forma
+    // Stitch sentado en su colina mirando cómo se forma
     cosmos(c) {
       degradado(c, ['#05060f', '#0b0d1c', '#120f2b', '#1d1640', '#29366f', '#3b3a7a'], 0, h * 0.95);
       nebulosa(c, colX0 + colW * 0.25, h * 0.22, colW * 0.55, h * 0.2, ['#1d1640', '#33224d', '#5d275d'], 2);
@@ -1122,9 +1122,9 @@ const Escena = (() => {
       // la colina con Stitch, en la esquina
       const fr = document.createElement('canvas'); fr.width = w; fr.height = h;
       const f = fr.getContext('2d');
-      const cx = Math.round(colX0 + Math.max(14, colW * 0.13)), cima = Math.round(h * 0.9), rx = colW * 0.35;
+      const cx = Math.round(colX0 + Math.max(36, colW * 0.29)), cima = Math.round(h * 0.95), rx = colW * 0.35;
       for (let x = 0; x < w; x++) {
-        const dx = (x - cx) / rx, y = Math.min(Math.round(h * 0.955 + Math.sin(x * 0.08) * 1.2), Math.round(cima + dx * dx * 14));
+        const dx = (x - cx) / rx, y = Math.min(Math.round(h * 0.98 + Math.sin(x * 0.08) * 1.2), Math.round(cima + dx * dx * 14));
         rect(f, x, y, 1, h - y, '#0b0d1c');
         px(f, x, y, '#2c3a74'); px(f, x, y + 1, '#161d3d');
         if (rnd() < 0.4) rect(f, x, y - 1 - Math.floor(rnd() * 2), 1, 1, '#1d2650');

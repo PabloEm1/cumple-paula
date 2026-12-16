@@ -503,7 +503,7 @@ function sprite(nombre) {
 // Si un nombre está aquí, se usa la imagen en vez del dibujo con letras de arriba.
 const IMAGENES = {
   blu: 'img/stitch01.png',      // el compañero: diálogos, globitos y mapa
-  bluMira: 'img/stitch02.png',  // el compañero mirando hacia arriba: pantalla de inicio
+  bluMira: 'img/stitch03.png',  // el compañero sentado de espaldas, mirando las estrellas: inicio y el 19 del final
 };
 
 // imagen grande y nítida (para <img>)
